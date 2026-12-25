@@ -1,0 +1,12 @@
+node_modules/
+dist/
+vendor/
+research/
+PLAN.md
+START.md
+.env*
+.keys/
+.taste-skill/
+.gstack/
+test-results/
+*.log
