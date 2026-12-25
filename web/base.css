@@ -106,7 +106,7 @@ dialog.asking {
   width: min(34rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); overflow-y: auto; margin: auto; border: 0; border-radius: var(--round-big); padding: clamp(1.5rem, 4vw, 2.25rem);
   background: var(--bg); color: var(--fg); box-shadow: 0 2.5rem 6rem -1rem #000c; animation: ask-in .5s var(--ease);
 }
-@keyframes ask-in { from { opacity: 0; translate: 0 1.5rem; } }
+@keyframes ask-in { from { opacity: 0; } } /* it never moves: a quick press must hit its button */
 dialog.asking::backdrop { background: #04100dcc; animation: fade .3s; }
 @keyframes fade { from { opacity: 0; } }
 dialog.asking > * + * { margin-top: 1rem; }

@@ -19,7 +19,7 @@ export async function findWayOut(page, street) {
 export async function padSays(page, words) {
   await page.waitForFunction(([source, flags]) => {
     const title = document.querySelector("#pad-title")?.textContent || "";
-    return title && title !== "Asking the street" && !window.__kwits.assistant.busy && new RegExp(source, flags).test(title);
+    return title && title !== "Asking the street" && window.__kwits?.ready && !window.__kwits.assistant.busy && new RegExp(source, flags).test(title);
   }, [words.source, words.flags], { timeout: 60000 });
   return page.locator("#pad-title").innerText();
 }
@@ -31,6 +31,10 @@ export async function onStreet(options, work) {
   const browser = await chromium.launch({ channel: "chrome" });
   try {
     const page = await (await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: "reduce", ...context })).newPage();
+    // Which stalls this browser contacted. Seen from the browser, so it also works on the live street.
+    const contacted = new Set();
+    page.context().on("request", (request) => { for (const [id, origin] of Object.entries(street.sites)) if (id !== "kwits" && request.url().startsWith(origin)) contacted.add(id); });
+    street.contacted = contacted;
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.stack));
     page.on("console", (message) => { if (message.type() === "error" && !/Failed to load resource|ERR_CONNECTION_REFUSED/.test(message.text())) errors.push(message.text()); });

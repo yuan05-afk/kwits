@@ -33,6 +33,14 @@
       "reys_talyer": "http://localhost:4109",
       "luz_tailoring": "http://localhost:4116",
       "koryente": "http://localhost:4117"
+    },
+    "live": {
+      "kwits": "https://kwits.vercel.app",
+      "nenas_panaderya": "https://kwits-nenas-panaderya.vercel.app",
+      "tonio_print": "https://kwits-tonio-print.vercel.app",
+      "reys_talyer": "https://kwits-reys-talyer.vercel.app",
+      "luz_tailoring": "https://kwits-luz-tailoring.vercel.app",
+      "koryente": "https://kwits-koryente.vercel.app"
     }
   }
 }

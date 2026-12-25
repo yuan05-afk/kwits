@@ -22,6 +22,9 @@ let mode = "start"; // start, asking, deal, refused, none, lost, settled
 let busy = false; // true while the note flies or the AI works
 let askAll = false; // the visitor said yes to all stalls, for this one search
 let problem = "";
+let asked = false; // the visitor let Kwits contact at least one stall in this search
+let bringing = null; // the owner's own slip, on its way
+const openSlips = new Set(); // the stalls whose own slip the visitor chose to read here
 const contact = {}; // what happened with each stall in this search
 
 const view = new StreetView({ square: $("square"), root: $("street"), note: $("banknote"), stalls: street.stalls, locked: !street.sample, onPick: (id) => table.sitAt(id) });
@@ -80,6 +83,7 @@ function reset() {
   for (const id of Object.keys(contact)) delete contact[id];
   view.ring(null);
   mode = "start";
+  asked = false;
   table.clear();
   progress("");
   view.place(table.me);
@@ -183,6 +187,7 @@ function refused() {
 }
 
 function noCircle() {
+  if (!asked) return pad(title("No stall was asked"), h("p", {}, "You said no, so Kwits contacted nobody. Nothing changed for anyone."), h("div", { class: "row" }, button("Ask the street", find), again()));
   if (!table.found?.opened.length) {
     return pad(title("No stall answered"), h("p", {}, "Every site on this street may be offline, or your connection is. Nothing changed for anyone."), h("div", { class: "row" }, button("Ask the street again", find), again()));
   }
@@ -239,7 +244,7 @@ async function act(work) {
 }
 
 function showResult() {
-  for (const { id } of street.stalls) contact[id] = table.found?.opened.includes(id) ? "in" : "gone";
+  for (const { id } of street.stalls) { if (table.found?.opened.includes(id)) contact[id] = "in"; else if (asked) contact[id] = "gone"; else delete contact[id]; }
   mode = table.deal ? "deal" : "none";
   progress("");
   draw();
@@ -278,6 +283,16 @@ async function search(message) {
   });
 }
 
+/** A stall is a separate site, even your own, so nothing is fetched before a yes. */
+function agreed() {
+  const { me } = table;
+  asked = true;
+  if (table.slips[me]) return null;
+  return bringing ||= table.bringOwnSlip()
+    .then(() => { contact[me] = "in"; view.deliver(me, slipPlace(me)); }, () => { contact[me] = "gone"; })
+    .finally(() => { bringing = null; drawStreet(); });
+}
+
 async function find() {
   if (busy) return;
   if (!table.ready) { progress("Open your stall key file first."); $("stall-key")?.focus(); return; }
@@ -286,12 +301,22 @@ async function find() {
   for (const id of Object.keys(contact)) delete contact[id];
   view.place(null);
   table.clear();
-  try { await table.bringOwnSlip(); contact[me] = "in"; view.deliver(me, slipPlace(me)); } catch { contact[me] = "gone"; }
+  asked = false;
   const others = street.stalls.filter(({ id }) => id !== me).slice(0, 4).map((stall) => stall.name);
   await search(`I own ${name(me)}. Find a way out. Ask ${others.join(", ")}.`);
 }
 
-const withoutAi = () => act(async () => { await table.lookWithoutAi(); showResult(); });
+async function withoutAi() {
+  if (busy) return;
+  const answer = await ask({
+    title: "Open the sealed slips?",
+    body: [h("p", {}, `Kwits wants to fetch the slips of ${list(street.stalls.map((stall) => stall.name))} from their own sites. It sends them nothing. Plain code then looks for a circle of debts.`)],
+    choices: [{ label: "Open the slips", value: "all", main: true }], no: "Do not open",
+  });
+  if (answer !== "all" || busy) return;
+  asked = true;
+  await act(async () => { await table.lookWithoutAi(); showResult(); });
+}
 
 /** The next owner in street order who has not answered. The order says nothing about debts. */
 function nextOwner() {
@@ -357,6 +382,9 @@ async function countUp(node, total) {
 async function drawSlip() {
   const { me } = table;
   if (!table.ready) return $("slip").replaceChildren(keyFile());
+  if (!openSlips.has(me)) {
+    return $("slip").replaceChildren(h("p", {}, `It stays on ${name(me)}'s own site until you open it. Only you see the amounts here.`), h("div", { class: "row" }, button("Open my slip", async (event) => { event.currentTarget.disabled = true; openSlips.add(me); await drawSlip(); $("slip").focus({ preventScroll: true }); })));
+  }
   try {
     const slip = await table.ownSlip(me);
     if (me !== table.me) return;
@@ -366,7 +394,7 @@ async function drawSlip() {
       slip.offers.length ? h("div", {}, h("h3", {}, "You can give"), h("ul", {}, ...slip.offers.map((offer) => h("li", {}, offer.note)))) : "",
       h("p", { class: "small" }, "Only you see these amounts. The other shops see a locked slip. ", h("a", { href: `${table.stall(me).origin}/` }, `Open ${name(me)}`), " to change it."));
   } catch {
-    if (me === table.me) $("slip").replaceChildren(h("p", {}, `${name(me)} is not answering, so its slip cannot be read now.`));
+    if (me === table.me) $("slip").replaceChildren(h("p", {}, `${name(me)} is not answering, so its slip cannot be read now.`), h("div", { class: "row" }, button("Try again", () => drawSlip())));
   }
 }
 
@@ -374,20 +402,22 @@ async function drawSlip() {
 async function askContact(info) {
   const stall = street.stalls.find(({ origin }) => new URL(origin).host === info.peerOrigin);
   if (!stall) return "decline";
-  if (askAll) return "allow";
+  if (askAll) { await agreed(); return "allow"; }
   const others = street.stalls.filter(({ id }) => id !== table.me && contact[id] !== "in");
   const every = mode === "asking" && others.length > 1;
   const count = ["", "one", "two", "three", "four"][others.length] || others.length;
   const answer = await ask({
     title: every ? "Ask the other stalls?" : `Ask ${stall.name}?`,
     body: [
-      h("p", {}, every ? `Kwits wants to visit ${list(others.map((item) => item.name))}, and run their agents here, on your AI.` : `Kwits wants to visit ${stall.name}, and run its agent here, on your AI.`),
+      h("p", {}, `Kwits wants to ${table.slips[table.me] ? "" : `open your slip at ${name(table.me)}, then `}visit ${every ? list(others.map((item) => item.name)) : stall.name}, and run ${every ? "their agents" : "its agent"} here, on your AI.`),
       h("p", {}, "It will send this, and nothing about your own debts:"), h("blockquote", {}, info.requestText)],
     choices: [...(every ? [{ label: `Ask all ${count}`, value: "all", main: true }] : []), { label: `Ask ${every ? "only " : ""}${stall.name}`, value: "allow", main: !every }],
     no: "Do not ask",
   });
-  if (answer === "all") { askAll = true; return "allow"; }
-  return answer === "allow" ? "allow" : "decline";
+  if (answer === "all") askAll = true;
+  else if (answer !== "allow") return "decline";
+  await agreed();
+  return "allow";
 }
 
 function onEvent(event) {

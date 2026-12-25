@@ -4,6 +4,8 @@
 
 Small shops often owe each other in a circle, and nobody has cash. Kwits lets the shops' own websites find that circle, so the debts cancel and no money moves. When the circle has a gap, goods or work can close it: "the electrician would take breakfast for the crew".
 
+**Try it: [kwits.vercel.app](https://kwits.vercel.app).** No sign-up and no key needed. Press **Find a way out**.
+
 The street, shops and debts in this repository are **made up**.
 
 ## How it works
@@ -18,7 +20,7 @@ The street, shops and debts in this repository are **made up**.
 
 The AI never sets an amount and never says yes for an owner. Kwits never holds, moves or lends money. Invoices stay as they are, and trading goods can still be taxed. This is not legal or tax advice.
 
-There is no server or database. Owners pass the note to each other as a locked link. Read [who can see what](docs/privacy.md), including the honest limit.
+Every stall is its own website, and Kwits contacts none of them, not even your own, until you say yes. There is no database. Owners pass the note to each other as a locked link. Read [who can see what](docs/privacy.md), including the honest limit.
 
 ## Run it
 
@@ -32,6 +34,7 @@ npm run serve         # Kwits on http://127.0.0.1:4100, stalls on localhost:4101
 npm test              # rules, slips, receipts, notes
 npm run test:browser  # the whole street in Chrome: attacks, offline shops, keyboard, phones
 npm run conformance   # the challenge's own checker on all six sites
+npm run build live    # the public sites, with their hosting settings, into dist/live
 ```
 
 Without a key, a labelled sample script answers in place of an AI. It runs the same agents, rules and tools. With your own key, the page talks straight to your provider.

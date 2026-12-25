@@ -2,7 +2,6 @@
 // Runs the organizers' own checker on every site of the street, three at a time.
 //   node scripts/conformance.mjs [local|test-a|test-b|live] [--full]
 import { spawn } from "node:child_process";
-import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { serveStreet } from "./serve.mjs";
@@ -11,7 +10,7 @@ const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const place = process.argv.slice(2).find((arg) => !arg.startsWith("--")) || "local";
 const full = process.argv.includes("--full");
 const live = place === "live";
-const street = live ? { sites: JSON.parse(readFileSync(join(ROOT, "street/sample/street.json"), "utf8")).origins.live, stop: () => {} } : await serveStreet({ place });
+const street = await serveStreet({ place });
 const waiting = Object.entries(street.sites);
 let failed = 0;
 

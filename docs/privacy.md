@@ -1,5 +1,7 @@
 # Who can see what
 
+Nothing leaves Kwits for a stall before you say yes. That includes your own stall, because it is a separate site.
+
 Measured by `tests/browser/privacy.test.mjs`, which records everything that leaves the page during a real search.
 
 | Who | What they can see |

@@ -16,6 +16,10 @@ const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; ch
 export async function serveStreet({ place = "local", down = [], slow = 0, model = null } = {}) {
   const { origins } = JSON.parse(readFileSync(join(ROOT, "street/sample/street.json"), "utf8"));
   const sites = origins[place];
+  if (place === "live") {
+    if (down.length || slow || model) throw new Error("Only a local street can be broken on purpose.");
+    return { sites, seen: [], stop: async () => {} };
+  }
   const partners = Object.entries(sites).filter(([id]) => id !== "kwits").map(([, origin]) => origin);
   const seen = [];
   const servers = [];

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { importSigningKey, sealSlip } from "../../core/slips.js";
 import { checkReceipt } from "../../core/receipt.js";
-import { aiSays, findWayOut, onStreet, openKwits, padSays, sample } from "./help.mjs";
+import { PLACE, aiSays, findWayOut, onStreet, openKwits, padSays, sample } from "./help.mjs";
 
 const keys = sample("sample-keys.json");
 const publicKeys = Object.fromEntries(Object.entries(keys.stalls).map(([id, pair]) => [id, pair.publicKey]));
@@ -98,11 +98,14 @@ test("every shop offline still ends in a finished screen", () => onStreet({ down
 
 test("saying no to contact visits nobody", () => onStreet({}, async (page, street) => {
   await openKwits(page, street);
+  await page.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 400) { scrollTo(0, y); await new Promise((done) => setTimeout(done, 40)); } scrollTo(0, 0); });
   await press(page, "Find a way out");
+  await page.getByRole("dialog").waitFor();
+  assert.deepEqual([...street.contacted], [], "no stall is contacted before a yes, not even your own");
   for (let index = 0; index < 4; index++) await press(page, "Do not ask");
-  assert.equal(await padSays(page, /./), "No way out today");
-  const visited = new Set(street.seen.filter(({ site }) => site !== "kwits").map(({ site }) => site));
-  assert.deepEqual([...visited], ["nenas_panaderya"], "only the owner's own site was read");
+  assert.equal(await padSays(page, /./), "No stall was asked");
+  assert.deepEqual([...street.contacted], [], "and none after a no");
+  assert.equal(await page.getByText("No answer").count(), 0, "a stall that was not asked did not fail to answer");
 }));
 
 test("yes to one stall is not a yes to all", () => onStreet({}, async (page, street) => {
@@ -112,8 +115,7 @@ test("yes to one stall is not a yes to all", () => onStreet({}, async (page, str
   await page.getByRole("dialog").waitFor();
   for (let index = 0; index < 3; index++) await page.keyboard.press("Escape").then(() => page.waitForTimeout(250));
   await padSays(page, /./);
-  const visited = new Set(street.seen.filter(({ site }) => site !== "kwits").map(({ site }) => site));
-  assert.equal(visited.size, 2);
+  assert.deepEqual([...street.contacted].sort(), ["nenas_panaderya", "tonio_print"]);
 }));
 
 test("an AI that gives up leaves a way forward, without AI", () => onStreet({ model: async () => aiSays({ content: "All five shops agreed! Everything is settled." }) }, async (page, street) => {
@@ -121,7 +123,12 @@ test("an AI that gives up leaves a way forward, without AI", () => onStreet({ mo
   await press(page, "Find a way out");
   assert.equal(await padSays(page, /./), "The search stopped");
   assert.equal(await page.evaluate(() => window.__kwits.table.deal), null, "words from an AI settle nothing");
+  assert.deepEqual([...street.contacted], []);
   await press(page, "Look without AI, debts only");
+  await press(page, "Do not open");
+  assert.deepEqual([...street.contacted], [], "without AI, the page still asks first");
+  await press(page, "Look without AI, debts only");
+  await press(page, "Open the slips");
   assert.equal(await padSays(page, /can go/), "₱7,200 of debt can go");
 }));
 
@@ -175,7 +182,7 @@ test("the note travels as a link: five owners, five browsers, no server", () => 
     if (owner < 5) { await press(next, "Pass the note as a link"); link = await next.getByLabel("Link with the note").inputValue(); } else await padSays(next, /41,200\s*pesos of debt gone/);
   }
   const secret = link.split("#note=")[1].slice(0, 24);
-  assert.ok(street.seen.length > seenBefore && !street.seen.some(({ path }) => path.includes(secret) || path.includes("#")), "the server never sees the note");
+  if (PLACE !== "live") assert.ok(street.seen.length > seenBefore && /* the live host keeps its own log */ !street.seen.some(({ path }) => path.includes(secret) || path.includes("#")), "the server never sees the note");
   await page.goto(`${street.sites.kwits}/#note=AAAA.BBBB`);
   await page.getByText("This note is damaged").waitFor();
   await padSays(page, /You said yes/); // the circle in progress is still there

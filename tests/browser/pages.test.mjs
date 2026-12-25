@@ -96,6 +96,7 @@ test("on a real street an owner needs their own key file, and can play only thei
   await open({ stall: "reys_talyer", streetKey: keys.streetKey, privateKey: keys.stalls.koryente.privateKey });
   await page.getByText("That key does not belong to this stall").waitFor();
   await open({ stall: "reys_talyer", streetKey: keys.streetKey, privateKey: keys.stalls.reys_talyer.privateKey });
+  await press(page, "Open my slip");
   await page.locator("#slip").getByText("₱11,300").waitFor();
   await press(page, "Find a way out");
   await press(page, /Ask all/);
@@ -148,11 +149,25 @@ const touching = (page, pairs) => page.evaluate((pairs) => {
   return [...new Set(found)];
 }, pairs);
 
+/** Resize, then wait until the stalls are at rest: ten frames in a row with nothing moving. */
+async function resize(page, width, height) {
+  await page.setViewportSize({ width, height });
+  await page.evaluate((width) => new Promise((done) => {
+    let still = 0; let last = "";
+    const look = () => {
+      const now = [...document.querySelectorAll(".stall, #headline, #pad")].map((node) => { const box = node.getBoundingClientRect(); return `${box.x},${box.y},${box.width}`; }).join();
+      still = innerWidth === width && now === last ? still + 1 : 0;
+      last = now;
+      if (still < 10) requestAnimationFrame(look); else done();
+    };
+    look();
+  }), width);
+}
+
 test("the opening fits one screen: words, button and all five stalls, and none on top of another", () => onStreet({}, async (page, street) => {
   await openKwits(page, street);
   for (const [width, height] of [[1917, 848], [1440, 810], [1024, 768], [820, 1180], [390, 844], [320, 640]]) {
-    await page.setViewportSize({ width, height });
-    await page.waitForTimeout(250);
+    await resize(page, width, height);
     assert.deepEqual(await touching(page, [["#headline span, #lead, #find", ".stall .name, .stall .short"], ["#headline span, #lead, #find", ".stall .art", Math.min(width, height) * 0.03]]), [], `at ${width}`);
     if (height < 700) continue; // very small screens may scroll
     const outside = await page.evaluate(() => [...document.querySelectorAll("#find, .stall .art")].filter((node) => { const box = node.getBoundingClientRect(); return box.top < 40 || box.bottom > innerHeight || box.left < -2 || box.right > innerWidth + 2; }).length);
@@ -167,8 +182,7 @@ test("the labels of the whole circle never cover a name, a button or each other"
   await padSays(page, /debt gone/);
   await press(page, "Show the whole circle");
   for (const width of [320, 390, 768, 1024, 1280, 1920]) {
-    await page.setViewportSize({ width, height: 900 });
-    await page.waitForTimeout(300);
+    await resize(page, width, 900);
     const labels = await page.locator(".ring text").count();
     const rows = await page.locator(".circle-list li:visible").count();
     assert.deepEqual([labels, rows], width > 1180 ? [5, 0] : [0, 5], `at ${width}`);
@@ -228,4 +242,21 @@ for (const reducedMotion of ["reduce", "no-preference"]) for (const [width, heig
   await page.waitForTimeout(1300);
   const crossing = await page.evaluate(() => { const card = document.querySelector("#pad").getBoundingClientRect(); return [...document.querySelectorAll(".bulb")].filter((bulb) => { const box = bulb.getBoundingClientRect(); return box.bottom > card.top && box.right > card.left && box.left < card.right; }).length; });
   assert.equal(crossing, 0, "lights on the card");
+}));
+
+for (const reducedMotion of ["reduce", "no-preference"]) test(`a question never moves under your finger (motion: ${reducedMotion})`, () => onStreet({ reducedMotion }, async (page, street) => {
+  await openKwits(page, street);
+  await page.evaluate(() => {
+    const open = HTMLDialogElement.prototype.showModal;
+    const places = window.__places = [];
+    HTMLDialogElement.prototype.showModal = function () {
+      open.call(this);
+      const look = () => { places.push(this.querySelector("button").getBoundingClientRect().y); if (places.length < 30) requestAnimationFrame(look); };
+      look();
+    };
+  });
+  await press(page, "Find a way out");
+  await page.waitForFunction(() => window.__places.length === 30);
+  const places = await page.evaluate(() => window.__places);
+  assert.ok(Math.max(...places) - Math.min(...places) < 1, `the button moved: ${Math.min(...places)} to ${Math.max(...places)}`);
 }));
