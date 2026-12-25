@@ -8,6 +8,7 @@ export function stallPage(shop, { kwits }) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${safe(shop.name)}</title>
+<link rel="icon" href="web/icon.svg">
 <meta name="description" content="${safe(shop.trade)}. ${safe(shop.line)}">
 <link rel="stylesheet" href="web/base.css">
 <link rel="stylesheet" href="stall.css">
@@ -31,7 +32,7 @@ ${shop.sample ? '<p class="sample-note">A made-up shop. Its goods, notebook and 
     <h2 id="talk-title">Ask the counter</h2>
     <div id="counter"></div>
     <p id="who-answers" class="small"></p>
-    <details class="settings"><summary>Use your own AI key</summary><div id="key"></div></details>
+    <details class="settings" open><summary>Use your own AI key</summary><div id="key"></div></details>
   </section>
   <section class="notebook" aria-labelledby="notebook-title">
     <h2 id="notebook-title">The owner's notebook</h2>

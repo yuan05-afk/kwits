@@ -41,31 +41,40 @@ export function reply({ messages = [], tools = [] }) {
   const results = new Map();
   for (const message of since) if (message.role === "tool") results.set(called.get(message.tool_call_id) || message.name, message.content);
   const result = (name) => inner(parse(results.get(name)));
+  // Another agent's answer arrives inside the runtime's own envelope.
+  const answerOf = (name) => { const text = results.get(name); return parse(text)?.text ?? text; };
   const call = (name, args = {}) => ({ calls: [{ name, args }] });
 
-  if (has("website_find_way_out")) return goBetween();
+  if (has("website_find_way_out")) return matchmaker();
+  if (has("matchmaker")) return goBetween();
   if (has("website_hand_over_slip")) return counter();
   if (has("website_read_notebook")) return reader();
   return { content: `${SAY}Add your own AI key to talk freely.` };
 
-  function goBetween() {
+  function matchmaker() {
     const done = result("website_find_way_out");
-    if (done) {
-      if (done.found) return { content: `${done.shops_in_circle} shops are in a circle, and ${done.debt_that_would_go} of debt can go. ${done.your_side.join(" ")} Each owner has to press yes.` };
-      return { content: `There is no way out today. ${done.reason || ""}${done.did_not_answer ? ` These did not answer: ${done.did_not_answer.join(", ")}.` : ""}`.trim() };
-    }
-    if (!/way out|instead|another way|look again|circle/i.test(asked)) {
-      if (/move|pay|lend|loan|borrow|cash/i.test(asked)) return { content: `${SAY}Kwits never holds, moves or lends money. It only shows which debts cancel each other, and every owner decides.` };
-      return { content: `${SAY}Kwits looks for debts that go in a circle, so everyone can cancel the same amount. Press Find a way out to try it on this made-up street.` };
-    }
+    if (done?.found) return { content: `${done.shops_in_circle} shops are in a circle, and ${done.debt_that_would_go} of debt can go. ${done.your_side.join(" ")}${missing(done)} Each owner has to press yes.` };
+    if (done) return { content: `There is no way out today. ${done.reason || ""}${missing(done)}`.trim() };
     const board = result("website_read_board");
     if (board) return call("website_find_way_out", { swaps: board.ok ? swapsOn(board.shops) : [] });
-    if (!results.size) {
-      const others = tools.filter(({ function: tool }) => /^Hand off to the (.+) network\./.test(tool.description || "") && asked.includes(/^Hand off to the (.+) network\./.exec(tool.description)[1]))
-        .filter(({ function: tool }) => !asked.includes(`I own ${/^Hand off to the (.+) network\./.exec(tool.description)[1]}`));
-      if (others.length && /ask /i.test(asked)) return { calls: others.slice(0, 4).map(({ function: tool }) => ({ name: tool.name, args: { request: REQUEST } })) };
-    }
     return call("website_read_board");
+  }
+
+  function goBetween() {
+    if (results.has("matchmaker")) return { content: answerOf("matchmaker") };
+    if (results.size) return call("matchmaker", { request: "Match the board and find the way out." });
+    if (/way out/i.test(asked) && /\bask /i.test(asked)) {
+      const shop = (tool) => /^Hand off to the (.+) network\./.exec(tool.description || "")?.[1];
+      const others = tools.map((tool) => tool.function).filter((tool) => shop(tool) && asked.includes(shop(tool)) && !asked.includes(`I own ${shop(tool)}`));
+      if (others.length) return { calls: others.slice(0, 4).map((tool) => ({ name: tool.name, args: { request: REQUEST } })) };
+    }
+    if (/instead|another way|look again/i.test(asked)) return call("matchmaker", { request: "Match the board and find the way out." });
+    if (/move|pay|lend|loan|borrow|cash/i.test(asked)) return { content: `${SAY}Kwits never holds, moves or lends money. It only shows which debts cancel each other, and every owner decides.` };
+    return { content: `${SAY}Kwits looks for debts that go in a circle, so everyone can cancel the same amount. Press Find a way out to try it on this made-up street.` };
+  }
+
+  function missing(done) {
+    return done.did_not_answer ? ` These did not answer: ${done.did_not_answer.join(", ")}.` : "";
   }
 
   function swapsOn(shops) {
@@ -84,7 +93,7 @@ export function reply({ messages = [], tools = [] }) {
     }
     const shop = result("website_read_shop");
     if (shop) return { content: `${shop.name} sells: ${shop.sells.join("; ")}. Open ${shop.hours}.` };
-    if (results.has("notebook_reader")) return { content: results.get("notebook_reader") };
+    if (results.has("notebook_reader")) return { content: answerOf("notebook_reader") };
     if (/notebook|draft/i.test(asked) && has("notebook_reader")) return call("notebook_reader", { request: "Read the notebook and draft the slip." });
     if (/who owes|how much|owe you|debt|utang/i.test(asked)) return { content: "I cannot see that. Only the owner can, on this page." };
     if (/slip|instead|swap|take or give/i.test(asked)) return call("website_hand_over_slip");

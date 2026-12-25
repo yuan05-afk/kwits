@@ -27,6 +27,7 @@ try {
     ? "A sample script answers now, not an AI. Add a key to talk to a real one."
     : `${assistant.modelName} answers, on your key.`;
   $("key").append(keyPanel(assistant));
+  $("key").closest("details").open = assistant.isSample;
   $("read").addEventListener("click", () => {
     notebook.open($("notes").value);
     counter.send("Read my notebook and draft my slip.");
