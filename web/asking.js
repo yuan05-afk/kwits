@@ -11,7 +11,7 @@ export function ask({ title, body, choices, no }) {
     let answer = null;
     const back = document.activeElement;
     const pick = (value) => { answer = value; dialog.close(); };
-    const dialog = h("dialog", { class: "asking", "aria-labelledby": "asking-title" },
+    const dialog = h("dialog", { class: "asking paper", "aria-labelledby": "asking-title" },
       h("h2", { id: "asking-title" }, title), ...body,
       h("div", { class: "row" },
         ...choices.map((choice) => h("button", { type: "button", class: choice.main ? "" : "quiet", onclick: () => pick(choice.value) }, choice.label)),

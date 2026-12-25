@@ -51,4 +51,4 @@ An amount that is not written in your notes is thrown out, even if the AI insist
 
 ## Credits
 
-Built on the [agentic-web](https://github.com/cognizant-ai-labs/agentic-web) kit (Apache 2.0). Fonts: Passion One and Familjen Grotesk (SIL Open Font License).
+Built on the [agentic-web](https://github.com/cognizant-ai-labs/agentic-web) kit (Apache 2.0). Font: Familjen Grotesk (SIL Open Font License). The stalls are original 3D models, made by `art/stalls.py` with Blender.

@@ -5,6 +5,8 @@ import { chat } from "./web/chat.js";
 import { h } from "./web/dom.js";
 import { keyPanel } from "./web/key-panel.js";
 import { parsePesos, pesos } from "./core/money.js";
+import { stallArt } from "./web/stall-art.js";
+import { circleDemo } from "./circle-demo.js";
 import { StreetView } from "./street-view.js";
 import { table } from "./the-table.js";
 
@@ -13,6 +15,7 @@ const { street } = table;
 const name = (id) => table.stall(id).name;
 const list = (names) => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`);
 const button = (label, onclick, quiet) => h("button", { type: "button", class: quiet ? "quiet" : "", onclick }, label);
+const COUNT_ONCE = "Write it in your notebook and seal a new slip, so it is not counted twice.";
 const RULES = "Kwits moves no money. Your invoices stay as they are, and trading goods can still be taxed. Not legal or tax advice.";
 
 let mode = "start"; // start, asking, deal, refused, none, lost, settled
@@ -21,44 +24,73 @@ let askAll = false; // the visitor said yes to all stalls, for this one search
 let problem = "";
 const contact = {}; // what happened with each stall in this search
 
-const view = new StreetView({ root: $("street"), note: $("banknote"), stalls: street.stalls, locked: !street.sample, onPick: (id) => table.sitAt(id) });
+const view = new StreetView({ square: $("square"), root: $("street"), note: $("banknote"), stalls: street.stalls, locked: !street.sample, onPick: (id) => table.sitAt(id) });
 
 // ---------------------------------------------------------------- the street
 function drawStreet() {
   const states = {};
   for (const { id } of street.stalls) {
     const said = table.deal?.answers[id];
-    if (table.deal && said === undefined) states[id] = { words: "Not in this circle" };
-    else if (said === true) states[id] = { lit: true, yes: true, words: "Said yes" };
-    else if (said === false) states[id] = { words: "Said no" };
-    else if (contact[id] === "gone") states[id] = { dark: true, words: "No answer" };
-    else if (contact[id] === "asking") states[id] = { lit: true, words: "Being asked" };
-    else if (contact[id] === "in") states[id] = { lit: true, words: table.deal ? "Not answered yet" : "Slip is here" };
+    if (table.deal && said === undefined) states[id] = { words: "Not in it" };
+    else if (said === true) states[id] = { lit: true, tone: "yes", words: "Said yes" };
+    else if (said === false) states[id] = { tone: "no", words: "Said no" };
+    else if (contact[id] === "gone") states[id] = { tone: "no", words: "No answer" };
+    else if (contact[id] === "asking") states[id] = { words: "Asking" };
+    else if (contact[id] === "in") states[id] = { lit: true, words: table.deal && mode !== "asking" ? "To answer" : "Slip is in" };
+    else states[id] = { lit: mode === "start" || Boolean(table.deal), words: table.deal && mode !== "asking" ? "To answer" : "" };
   }
   view.show(table.me, states, busy);
+  $("minding").textContent = street.sample ? `You mind ${name(table.me)}. Pick another to switch.` : table.ready ? `You mind ${name(table.me)}.` : "Open your stall key file below to start.";
+  const slips = document.querySelector(".slips");
+  if (slips) street.stalls.forEach(({ id }, index) => { slips.children[index].dataset.is = contact[id] || ""; });
 }
 
 // ---------------------------------------------------------------- the pad
+const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+let shown = "start"; // the mode on screen
+let settledFor = ""; // whose side of the result is on screen
+
+// The ring is for the opening and the end. While there is a decision, the stalls wait in a row.
+const narrow = matchMedia("(max-width: 1180px)");
+const layoutNow = () => (mode === "start" || (mode === "settled" && !narrow.matches) ? "ring" : "row");
+narrow.addEventListener("change", () => view.move(layoutNow()));
+
 function pad(...content) {
+  const node = $("pad");
+  const bare = mode === "asking" || mode === "settled"; // no decision here, so no paper
   $("opening").hidden = content.length > 0;
-  $("pad").hidden = !content.length;
-  $("pad").replaceChildren(...content.flat().filter(Boolean));
+  node.hidden = !content.length;
+  node.className = bare ? "pad open" : "pad sheet paper";
+  node.replaceChildren(...content.flat().filter(Boolean));
+  if (mode === shown) return;
+  shown = mode;
+  view.move(layoutNow());
+  if (!still()) (node.hidden ? $("opening") : node).animate([{ opacity: 0, translate: "0 1.75rem" }, { opacity: 1, translate: "0 0" }], { duration: 550, easing: "cubic-bezier(.22,1,.36,1)" });
 }
+const slipPlace = (id) => document.querySelector(".slips")?.children[street.stalls.findIndex((stall) => stall.id === id)];
+const votes = (answers) => {
+  const all = Object.values(answers);
+  const yes = all.filter((said) => said === true).length;
+  return h("div", { class: "votes" }, h("span", { "aria-hidden": "true" }, ...all.map((_, index) => h("i", { class: index < yes ? "yes" : "" }))), h("p", {}, `${yes} of ${all.length} owners have agreed.`));
+};
 const title = (text) => h("h2", { id: "pad-title" }, text);
 const again = () => button("Start again", () => { reset(); }, true);
 
 function reset() {
   for (const id of Object.keys(contact)) delete contact[id];
-  view.place(null);
   view.ring(null);
   mode = "start";
   table.clear();
+  progress("");
+  view.place(table.me);
+  $("headline").focus({ preventScroll: true });
+  toStage();
 }
 
 function drawPad() {
   if (mode === "start") return pad();
   if (mode === "asking") {
-    return pad(title("Asking the street"), h("p", {}, "Each stall hands over a sealed slip. Your AI reads only what they would take or give. Plain code looks for the circle."));
+    return pad(title("Asking the street"), h("div", { class: "slips", "aria-hidden": "true" }, ...street.stalls.map(({ id }) => { const slip = h("i"); slip.dataset.is = contact[id] || ""; return slip; })), h("p", {}, "Each stall hands over a sealed slip. Your AI reads only what they would take or give. Plain code looks for the circle."));
   }
   if (mode === "lost") {
     return pad(title(table.fromLink || /note|signed/i.test(problem) ? "That did not work" : "The search stopped"), h("p", {}, problem || "The AI did not finish the search."), h("p", {}, "Nothing changed for anyone."),
@@ -66,18 +98,17 @@ function drawPad() {
   }
   if (mode === "none") return noCircle();
   if (mode === "refused") return refused();
-  if (mode === "settled") return settled();
+  if (mode === "settled") return shown === "settled" && settledFor === table.me ? null : settled(); // a press on this screen is not undone
   return deal();
 }
 
 function deal() {
   const { circle, answers } = table.deal;
   const side = table.sideOf(table.me);
-  const yes = Object.values(answers).filter((said) => said === true).length;
   const total = circle.shops.length;
   if (!side) return pad(title(`${pesos(circle.debtGone)} of debt can go`), h("p", {}, "Your stall is not in this circle, so nothing changes for you. Pick a stall that is in it."), h("div", { class: "row" }, again()));
   if (side.mine === true) {
-    return pad(title("You said yes"), h("p", {}, `${yes} of ${total} owners have agreed. Nothing changes until all of them do.`),
+    return pad(title("You said yes"), votes(answers), h("p", {}, "Nothing changes until all of them agree."),
       h("p", {}, street.sample ? "On this sample street you can play the other owners too: pick a stall, or let them all agree." : "Send the note to the next owner. They open it, look at their own side, and pass it on."),
       h("div", { class: "row" }, street.sample ? button("Let the others say yes", othersSayYes) : null, button("Pass the note as a link", passNote, street.sample), button("Cancel it all", () => refuse(), true)),
       h("div", { id: "pass" }));
@@ -88,7 +119,7 @@ function deal() {
     leftOut(),
     side.takesSwap ? lowerForm(side.takesSwap) : null,
     h("div", { class: "row" }, button("Yes, cancel it", sayYes), button("No", () => refuse(), true)),
-    h("p", { class: "small" }, `${yes} of ${total} owners have agreed. One no cancels everything. ${RULES}`));
+    votes(answers), h("p", { class: "small" }, `One no cancels everything. ${RULES}`));
 }
 
 /** The note itself, as a link. Everything is inside it, locked, so no server is needed. */
@@ -152,6 +183,9 @@ function refused() {
 }
 
 function noCircle() {
+  if (!table.found?.opened.length) {
+    return pad(title("No stall answered"), h("p", {}, "Every site on this street may be offline, or your connection is. Nothing changed for anyone."), h("div", { class: "row" }, button("Ask the street again", find), again()));
+  }
   const missing = leftOut();
   return pad(title("No way out today"),
     h("p", {}, "The debts and swaps on the table do not close into a circle. Nothing changed for anyone."),
@@ -162,17 +196,19 @@ function noCircle() {
 function settled() {
   const { circle } = table.deal;
   const receipt = table.receipt();
+  settledFor = table.me;
+  const whole = h("ol", { class: "circle-list" }, ...circle.legs.map((leg) => h("li", {}, h("span", {}, leg.kind === "swap" ? `${name(leg.from)} takes goods from ${name(leg.to)}` : `${name(leg.from)} owed ${name(leg.to)}`), h("strong", {}, pesos(leg.centavos)))));
   const count = h("span", { class: "count" }, (circle.debtGone / 100).toLocaleString("en-US"));
   const side = table.sideOf(table.me);
-  const small = [street.sample ? "Sample street: these shops and debts are made up." : "", "Write it in your notebook and seal a new slip, so it is not counted twice."].filter(Boolean).join(" ");
-  const link = receipt && h("a", { class: "receipt", href: URL.createObjectURL(new Blob([JSON.stringify(receipt, null, 2)], { type: "application/json" })), download: `kwits-receipt-${table.me}.json` }, "Download my signed receipt");
+  const print = h("p", { class: "small", role: "status" }, COUNT_ONCE);
+  const link = receipt && h("a", { class: "button", href: URL.createObjectURL(new Blob([JSON.stringify(receipt, null, 2)], { type: "application/json" })), download: `kwits-receipt-${table.me}.json` }, "Download my signed receipt");
   pad(h("h2", { id: "pad-title", class: "settled" }, count, h("span", { class: "gone" }, "pesos of debt gone."), " ", h("span", { class: "zero" }, "0 pesos moved.")),
-    side ? h("ul", { class: "side" }, ...side.words.map((words) => h("li", {}, words))) : h("p", {}, "Your stall was not in this circle."),
-    h("div", { class: "row" }, link, street.sample ? ringButton(circle) : button("Copy the finished note for the others", passNote, true), again()), h("div", { id: "pass" }), h("p", { class: "small" }, small));
+    h("p", { class: "mine" }, side ? side.words.join(" ") : "Your stall was not in this circle."),
+    h("div", { class: "row" }, link, street.sample ? ringButton(circle, whole, print) : button("Copy the finished note for the others", passNote, true), again()), street.sample ? whole : null, h("div", { id: "pass" }), print);
   return count;
 }
 
-function ringButton(circle) {
+function ringButton(circle, whole, print) {
   const legs = circle.legs.map((leg) => ({
     from: leg.from, to: leg.to, swap: leg.kind === "swap", short: leg.kind === "swap" ? "goods instead" : pesos(leg.centavos),
     label: leg.kind === "swap" ? `${name(leg.from)} takes ${pesos(leg.centavos)} of goods from ${name(leg.to)}` : `${name(leg.from)} owed ${name(leg.to)} ${pesos(leg.centavos)}`,
@@ -180,10 +216,10 @@ function ringButton(circle) {
   let on = false;
   const toggle = h("button", { type: "button", class: "quiet", "aria-pressed": "false", onclick: () => {
     on = !on;
-    if (on) showStreet();
+    whole.classList.toggle("shown", on);
     view.ring(on ? legs : null);
     toggle.setAttribute("aria-pressed", String(on));
-    progress(on ? "The whole circle, shown on the sample street only. On a real street, this page shows each owner only their own side." : "");
+    print.textContent = on ? "Only this sample street shows it. A real owner sees just their own side." : COUNT_ONCE;
   } }, "Show the whole circle");
   return toggle;
 }
@@ -209,7 +245,12 @@ function showResult() {
   draw();
   view.place(table.deal && table.sideOf(table.me) ? table.me : null);
   $("pad").focus({ preventScroll: true });
-  if ($("pad").getBoundingClientRect().top < 0) $("pad").scrollIntoView({ block: "start" });
+  toStage();
+}
+
+/** The decision may be above the screen, for example when the owner asked in the chat. */
+function toStage() {
+  if (scrollY > 80) scrollTo({ top: 0, behavior: still() ? "auto" : "smooth" });
 }
 
 /** Send one message to the go-between and wait for its circle. */
@@ -225,6 +266,7 @@ async function search(message) {
     const slow = setTimeout(() => progress("Still working. Some AI models need up to 90 seconds."), 15000);
     try {
       const answer = await talk.send(message);
+      await view.landed();
       if (table.found) return showResult();
       problem = answer ? "The AI answered without looking for a circle." : "The AI could not be reached, or it stopped before the end. The go-between's last message says why.";
       mode = "lost";
@@ -239,11 +281,12 @@ async function search(message) {
 async function find() {
   if (busy) return;
   if (!table.ready) { progress("Open your stall key file first."); $("stall-key")?.focus(); return; }
+  view.ready();
   const { me } = table;
   for (const id of Object.keys(contact)) delete contact[id];
   view.place(null);
   table.clear();
-  try { await table.bringOwnSlip(); contact[me] = "in"; } catch { contact[me] = "gone"; }
+  try { await table.bringOwnSlip(); contact[me] = "in"; view.deliver(me, slipPlace(me)); } catch { contact[me] = "gone"; }
   const others = street.stalls.filter(({ id }) => id !== me).slice(0, 4).map((stall) => stall.name);
   await search(`I own ${name(me)}. Find a way out. Ask ${others.join(", ")}.`);
 }
@@ -264,7 +307,8 @@ async function agree(id) {
   await view.fly(table.me);
   mode = "settled";
   const count = settled();
-  if ($("pad").getBoundingClientRect().top < 0) $("pad").scrollIntoView({ block: "start", behavior: "smooth" });
+  drawStreet();
+  toStage();
   await Promise.all([view.vanish(), countUp(count, table.deal.circle.debtGone / 100)]);
 }
 
@@ -274,13 +318,7 @@ async function sayYes() {
   view.fly(nextOwner()); // it flies while the page is ready for the next press
 }
 
-// On a phone the street can be below the screen. Bring it in, so the note can be seen flying.
-function showStreet() {
-  if ($("street").getBoundingClientRect().bottom > innerHeight) $("street").scrollIntoView({ block: "end", behavior: "smooth" });
-}
-
 const othersSayYes = () => act(async () => {
-  showStreet();
   for (let id = nextOwner(); id; id = nextOwner()) {
     await view.fly(id, 750);
     await agree(id);
@@ -301,7 +339,7 @@ function refuse() {
 }
 
 async function countUp(node, total) {
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (still()) return;
   node.textContent = "0";
   const start = performance.now();
   await new Promise((done) => {
@@ -323,9 +361,9 @@ async function drawSlip() {
     const slip = await table.ownSlip(me);
     if (me !== table.me) return;
     $("slip").replaceChildren(
-      h("p", { class: "sum" }, slip.owes ? `You owe ${pesos(slip.owes)} on this street. ` : "You owe nobody on this street. ", slip.owed ? `You are owed ${pesos(slip.owed)}.` : "Nobody owes you."),
-      slip.wants.length ? h("div", {}, h("p", {}, "Instead of cash, you would take:"), h("ul", {}, ...slip.wants.map((want) => h("li", {}, `${want.note}, up to ${pesos(want.cap)}`)))) : "",
-      slip.offers.length ? h("div", {}, h("p", {}, "You can give:"), h("ul", {}, ...slip.offers.map((offer) => h("li", {}, offer.note)))) : "",
+      h("div", { class: "sums" }, h("p", {}, "You owe", h("strong", {}, pesos(slip.owes))), h("p", {}, "You are owed", h("strong", {}, pesos(slip.owed)))),
+      slip.wants.length ? h("div", {}, h("h3", {}, "Instead of cash, you would take"), h("ul", {}, ...slip.wants.map((want) => h("li", {}, `${want.note}, up to ${pesos(want.cap)}`)))) : "",
+      slip.offers.length ? h("div", {}, h("h3", {}, "You can give"), h("ul", {}, ...slip.offers.map((offer) => h("li", {}, offer.note)))) : "",
       h("p", { class: "small" }, "Only you see these amounts. The other shops see a locked slip. ", h("a", { href: `${table.stall(me).origin}/` }, `Open ${name(me)}`), " to change it."));
   } catch {
     if (me === table.me) $("slip").replaceChildren(h("p", {}, `${name(me)} is not answering, so its slip cannot be read now.`));
@@ -358,6 +396,7 @@ function onEvent(event) {
     if (event.type === "tool.started") contact[stall.id] = "asking";
     if (event.type === "tool.failed") contact[stall.id] = "gone";
     if (event.type === "tool.completed") contact[stall.id] = /declined|^Skipped|^Error/.test(event.resultPreview) ? "gone" : "in";
+    if (event.type === "tool.completed" && contact[stall.id] === "in") view.deliver(stall.id, slipPlace(stall.id));
     const waiting = street.stalls.filter(({ id }) => contact[id] === "asking").map((item) => item.name);
     if (mode === "asking") progress(waiting.length ? `Asking ${list(waiting)}.` : "All answers are in. Matching what shops would take and give.");
     drawStreet();
@@ -401,28 +440,37 @@ let talk = { send: async () => null };
 $("sample-note").hidden = !street.sample;
 $("find").addEventListener("click", find);
 table.addEventListener("change", ({ detail }) => {
-  if (detail === "me") { drawSlip(); if (mode !== "start" && !busy) view.place(mode === "deal" && table.deal?.answers[table.me] === null ? table.me : view.at); }
+  if (detail === "me") { drawSlip(); if (mode === "start") { view.ready(); view.fly(table.me); } else if (!busy) view.place(mode === "deal" && table.deal?.answers[table.me] === null ? table.me : view.at); }
   if (busy) return drawStreet(); // the running step draws the pad when it knows the outcome
   if (detail === "found") return showResult(); // the owner asked in the chat
   draw();
 });
-$("links").append(...street.stalls.map((stall) => { const link = h("a", { href: `${stall.origin}/` }, stall.name); link.style.setProperty("--stall", stall.color); return h("li", {}, link); }));
+$("links").append(...street.stalls.map((stall) => { const link = h("a", { href: `${stall.origin}/` }, stallArt(stall.trade), h("strong", {}, stall.name), h("small", {}, stall.trade)); link.style.setProperty("--stall", stall.color); return h("li", {}, link); }));
+for (const link of $("menu").querySelectorAll("a")) link.addEventListener("click", () => { $("menu").open = false; });
+document.addEventListener("click", (event) => { if (!$("menu").contains(event.target)) $("menu").open = false; });
+$("menu").addEventListener("keydown", (event) => { if (event.key === "Escape") { $("menu").open = false; $("menu").querySelector("summary").focus(); } });
+circleDemo($("amounts"), $("try"));
+// The bars grow when they are first seen, so the difference between them is what moves.
+const bars = new IntersectionObserver((seen) => { for (const { isIntersecting, target } of seen) if (isIntersecting) { target.style.setProperty("--share", target.dataset.share); bars.unobserve(target); } }, { rootMargin: "0px 0px -12% 0px" });
+for (const bar of document.querySelectorAll("[data-share]")) bars.observe(bar);
 draw();
 drawSlip();
 await takeNote();
+if (mode === "start") view.open(table.ready ? table.me : street.stalls[0].id);
 
 try {
   await assistant.start();
   talk = chat({
-    assistant, label: "Message to the go-between", placeholder: "Ask how it works, or say what you would take instead", them: "Kwits",
+    assistant, label: "Message to the go-between", placeholder: "Ask, or offer a swap", them: "Kwits",
     greeting: "I look for debts that go in a circle. I never move money, and I cannot agree for you.",
     suggestions: ["How does Kwits work?", "Can you move the money for us?"],
   });
   $("talk").append(talk.element);
   $("key").append(keyPanel(assistant));
   $("own-ai").open = assistant.needsKey;
+  $("ai-now").textContent = assistant.isSample ? "Sample run, no AI key" : assistant.modelName;
   $("who-answers").textContent = assistant.isSample
-    ? "A sample script answers now, not an AI. It runs the same agents, rules and tools. Add a key to use a real one."
+    ? "A sample script answers now, not an AI. It runs the same agents, rules and tools."
     : `${assistant.modelName} answers, on your key.`;
 } catch (error) {
   $("talk").append(h("p", { class: "problem" }, `The go-between could not start. ${error.message}`));

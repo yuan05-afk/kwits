@@ -12,6 +12,7 @@ import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { newStallKeys, newStreetKey } from "../core/slips.js";
+import { pictureFor } from "../web/trades.js";
 import { stallManifest, stallNetwork } from "./network.mjs";
 import { stallPage } from "./page.mjs";
 
@@ -32,12 +33,12 @@ export function checkShop(shop) {
   return shop;
 }
 
-/** Copy the kit's runtime and compile the network. Kwits' own build uses this too. */
-export function finishSite(out, { manifest, network, name }) {
+/** Copy the kit's runtime and compile the network. A site gets only the pictures it shows. */
+export function finishSite(out, { manifest, network, name, pictures }) {
   if (!existsSync(SKILL)) throw new Error("The agentic-web kit is missing. Run: npm run setup");
   cpSync(join(SKILL, "runtime"), join(out, "runtime"), { recursive: true });
   cpSync(join(ROOT, "core"), join(out, "core"), { recursive: true });
-  cpSync(join(ROOT, "web"), join(out, "web"), { recursive: true });
+  cpSync(join(ROOT, "web"), join(out, "web"), { recursive: true, filter: (path) => !/\.webp$/.test(path) || pictures.some((picture) => basename(path).startsWith(picture)) });
   writeFileSync(join(out, "agent-manifest.json"), json(manifest));
   writeFileSync(join(out, "links.json"), json({ version: 1, networks: { [name]: {} } }));
   writeFileSync(join(out, `${name}.hocon`), json(network));
@@ -60,7 +61,7 @@ export function makeStall(shopInput, { out, kwits, sampleRouter = "", slip = nul
     writeFileSync(join(out, "sample-notebook.txt"), sample.notebook);
     writeFileSync(join(out, "sample-keys.json"), json(sample.keys));
   }
-  return finishSite(out, { manifest: stallManifest(shop, { sampleRouter }), network: stallNetwork(shop), name: shop.id });
+  return finishSite(out, { manifest: stallManifest(shop, { sampleRouter }), network: stallNetwork(shop), name: shop.id, pictures: [`${pictureFor(shop.trade)}-front`, "awning-front"] });
 }
 
 async function main(args) {

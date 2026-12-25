@@ -6,7 +6,7 @@ import { chromium } from "playwright-core";
 import { matchSlips } from "../../core/circle.js";
 import { openSlip, sealedCode } from "../../core/slips.js";
 import { serveStreet } from "../../scripts/serve.mjs";
-import { findWayOut } from "./help.mjs";
+import { findWayOut, PLACE } from "./help.mjs";
 
 const read = (path) => JSON.parse(readFileSync(new URL(`../../street/sample/${path}`, import.meta.url), "utf8"));
 const { stalls: ids } = read("street.json");
@@ -16,7 +16,7 @@ const sentToAi = [];
 let street; let browser; let page;
 
 before(async () => {
-  street = await serveStreet({ model: async (body) => { sentToAi.push(JSON.stringify(body)); return null; } });
+  street = await serveStreet({ place: PLACE, model: async (body) => { sentToAi.push(JSON.stringify(body)); return null; } });
   browser = await chromium.launch({ channel: "chrome" });
   page = await browser.newPage();
   await findWayOut(page, street);
@@ -59,7 +59,7 @@ test("the notebook never leaves its stall, and other sites are refused the slip"
   const asked = street.seen.map((request) => request.site + request.path);
   assert.ok(!asked.some((path) => path.includes("sample-notebook") || path.includes("sample-keys")), "Kwits never asked for a notebook or a key");
   const config = await (await fetch(`${street.sites.koryente}/stall-config.js`)).text();
-  assert.match(config, /CALLERS = \["http:\/\/127\.0\.0\.1:4100"\]/);
+  assert.ok(config.includes(`CALLERS = ["${street.sites.kwits}"]`));
 });
 
 test("no key ever goes to our server", () => {

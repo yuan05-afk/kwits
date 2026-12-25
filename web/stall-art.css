@@ -1,0 +1,6 @@
+/* A stall's picture. --light goes from 0 (closed) to 1 (open). --stall is its colour. */
+.art { position: relative; display: block; aspect-ratio: 1; isolation: isolate; user-select: none; }
+.art img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.art .on { opacity: var(--light, 1); transition: opacity .7s; }
+.art .cloth { position: absolute; inset: 0; background: var(--stall, #f2a33a); mix-blend-mode: multiply; -webkit-mask: url("img/awning-front.webp") 0 0 / 100% 100% no-repeat; mask: url("img/awning-front.webp") 0 0 / 100% 100% no-repeat; }
+.art.side .cloth { -webkit-mask-image: url("img/awning-side.webp"); mask-image: url("img/awning-side.webp"); }

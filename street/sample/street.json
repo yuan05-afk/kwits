@@ -2,7 +2,13 @@
   "id": "sample_street",
   "name": "Sample Street",
   "sample": true,
-  "stalls": ["nenas_panaderya", "tonio_print", "reys_talyer", "luz_tailoring", "koryente"],
+  "stalls": [
+    "nenas_panaderya",
+    "tonio_print",
+    "reys_talyer",
+    "luz_tailoring",
+    "koryente"
+  ],
   "origins": {
     "local": {
       "kwits": "http://127.0.0.1:4100",
@@ -11,6 +17,22 @@
       "reys_talyer": "http://localhost:4103",
       "luz_tailoring": "http://localhost:4104",
       "koryente": "http://localhost:4105"
+    },
+    "test-a": {
+      "kwits": "http://127.0.0.1:4110",
+      "nenas_panaderya": "http://localhost:4111",
+      "tonio_print": "http://localhost:4112",
+      "reys_talyer": "http://localhost:4113",
+      "luz_tailoring": "http://localhost:4114",
+      "koryente": "http://localhost:4115"
+    },
+    "test-b": {
+      "kwits": "http://127.0.0.1:4106",
+      "nenas_panaderya": "http://localhost:4107",
+      "tonio_print": "http://localhost:4108",
+      "reys_talyer": "http://localhost:4109",
+      "luz_tailoring": "http://localhost:4116",
+      "koryente": "http://localhost:4117"
     }
   }
 }

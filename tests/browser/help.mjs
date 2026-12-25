@@ -2,6 +2,7 @@ import { chromium } from "playwright-core";
 import { readFileSync } from "node:fs";
 import { serveStreet } from "../../scripts/serve.mjs";
 
+export const PLACE = process.env.KWITS_PLACE || "test-a";
 export const sample = (path) => JSON.parse(readFileSync(new URL(`../../street/sample/${path}`, import.meta.url), "utf8"));
 
 export async function openKwits(page, street, path = "/") {
@@ -26,7 +27,7 @@ export async function padSays(page, words) {
 /** One street and one browser for a test. Everything is closed after it, pass or fail. */
 export async function onStreet(options, work) {
   const { down, slow, model, ...context } = options;
-  const street = await serveStreet({ down, slow, model });
+  const street = await serveStreet({ place: PLACE, down, slow, model });
   const browser = await chromium.launch({ channel: "chrome" });
   try {
     const page = await (await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: "reduce", ...context })).newPage();

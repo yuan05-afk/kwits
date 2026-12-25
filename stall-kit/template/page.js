@@ -9,6 +9,8 @@ import { parsePesos, pesos } from "./core/money.js";
 import { notebook } from "./notebook-page.js";
 import { SAMPLE, SHOP_ID } from "./stall-config.js";
 
+const count = (rows, word) => `${rows.length} ${word}${rows.length === 1 ? "" : "s"}`;
+
 const $ = (id) => document.getElementById(id);
 const shop = await (await fetch("shop.json")).json();
 
@@ -19,7 +21,7 @@ const assistant = new Assistant({
 try {
   await assistant.start();
   const counter = chat({
-    assistant, label: `Ask ${shop.name}`, placeholder: "Ask about goods, hours, or a swap", them: shop.name,
+    assistant, label: `Ask ${shop.name}`, placeholder: "Ask about goods or hours", them: shop.name,
     suggestions: ["What do you sell, and when are you open?", "What would you take instead of cash?"],
   });
   $("counter").append(counter.element);
@@ -34,7 +36,7 @@ try {
     $("reading").textContent = "Reading your notes";
     const answer = await counter.send("Read my notebook and draft my slip.");
     $("read").disabled = false;
-    $("reading").textContent = notebook.rows ? "Check every row below." : answer ? "No rows were drafted. The counter's last message says why." : "The AI could not be reached. The counter's last message says why.";
+    $("reading").textContent = notebook.rows ? "Your rows are ready. Check every one." : answer ? "No rows were drafted. The counter's last message says why." : "The AI could not be reached. The counter's last message says why.";
   });
 } catch (error) {
   $("counter").append(h("p", { class: "problem" }, `The assistant could not start. ${error.message}`));
@@ -47,11 +49,22 @@ $("notes").addEventListener("input", () => notebook.open($("notes").value));
 if (SAMPLE) $("notes").value = await (await fetch("sample-notebook.txt")).text();
 notebook.open($("notes").value);
 
+/** Which of the three steps the owner is at. */
+function step(now) {
+  [...$("steps").children].forEach((item, index) => {
+    item.classList.toggle("done", index < now);
+    if (index === now) item.setAttribute("aria-current", "step"); else item.removeAttribute("aria-current");
+  });
+}
+
 function draw() {
   const rows = notebook.rows;
   const out = $("draft");
   out.replaceChildren();
   $("seal").hidden = !rows;
+  $("nothing-yet").hidden = Boolean(rows);
+  $("sealed").replaceChildren();
+  step(rows ? 1 : 0);
   if (!rows) return;
   const keep = () => h("input", { type: "checkbox", checked: true, "aria-label": "Keep this row" });
   const item = (source, text, ...fields) => {
@@ -80,7 +93,7 @@ notebook.addEventListener("change", draw);
 
 $("seal").addEventListener("submit", async (event) => {
   event.preventDefault();
-  const say = (text) => { $("sealed").textContent = text; };
+  const say = (text) => { $("sealed").replaceChildren(h("p", { class: "problem" }, text)); };
   try {
     const { debts, wants, offers } = notebook.rows.view;
     const keys = JSON.parse($("keys").value);
@@ -97,8 +110,10 @@ $("seal").addEventListener("submit", async (event) => {
       offers: offers.filter((entry) => entry.box.checked).map(({ offer }, index) => ({ id: `o${index + 1}`, note: offer.note })),
     };
     const slip = await sealSlip(owner, { stall: SHOP_ID, streetKey: keys.streetKey, signingKey: await importSigningKey(keys.privateKey) });
-    const link = h("a", { href: URL.createObjectURL(new Blob([JSON.stringify(slip, null, 2)], { type: "application/json" })), download: "slip.json" }, "Download slip.json");
-    $("sealed").replaceChildren(`Sealed: ${owner.debts.length} debts, ${owner.wants.length} wants, ${owner.offers.length} offers. Put this file next to your page to publish it. `, link);
+    const link = h("a", { href: URL.createObjectURL(new Blob([JSON.stringify(slip, null, 2)], { type: "application/json" })), download: "slip.json", class: "button" }, "Download slip.json");
+    $("sealed").replaceChildren(h("div", { class: "done paper" }, h("h3", {}, "Your slip is sealed"), h("p", {}, `It holds ${count(owner.debts, "debt")}, ${count(owner.wants, "want")} and ${count(owner.offers, "offer")}. Put this file next to your page to publish it.`), link));
+    step(2);
+    $("sealed").scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   } catch (error) {
     say(error instanceof SyntaxError ? "Open the stall key file first." : error.message);
   }

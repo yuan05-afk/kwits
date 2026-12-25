@@ -10,7 +10,7 @@ export function chat({ assistant, label, placeholder, greeting, suggestions = []
     log.scrollTop = log.scrollHeight;
     return item;
   };
-  const input = h("textarea", { rows: "2", "aria-label": label, placeholder, "data-agent-check": "input", maxlength: "2000" });
+  const input = h("textarea", { rows: "1", "aria-label": label, placeholder, "data-agent-check": "input", maxlength: "2000" });
   const button = h("button", { type: "submit", "data-agent-check": "send" }, "Send");
   const status = h("p", { class: "chat-status", role: "status" });
 
