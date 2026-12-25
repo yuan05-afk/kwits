@@ -25,7 +25,7 @@ export async function serveStreet({ place = "local", down = [], slow = 0, model 
     const folder = join(ROOT, "dist", place, id);
     const server = createServer(async (request, response) => {
       const url = new URL(request.url, origin);
-      seen.push({ site: id, method: request.method, path: url.pathname, from: request.headers.origin || "", auth: Boolean(request.headers.authorization) });
+      seen.push({ site: id, method: request.method, path: request.url, from: request.headers.origin || "", auth: Boolean(request.headers.authorization) });
       if (id === "kwits" && url.pathname.startsWith("/sample/v1/")) return sample(request, response, url, { slow, model });
       const headers = headersFor(url.pathname, { partners: id === "kwits" ? partners : [] });
       try {

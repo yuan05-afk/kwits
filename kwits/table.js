@@ -4,6 +4,7 @@
 import { answer, debtsNow, ownSide, propose } from "./core/agreement.js";
 import { checkLeg, newNoteId, receiptFor, signOwnLegs } from "./core/receipt.js";
 import { importSigningKey, openSlip } from "./core/slips.js";
+import { fitsOwnSlip, openNote, packNote } from "./core/note-link.js";
 import { pesos } from "./core/money.js";
 import { wayOut } from "./core/way-out.js";
 
@@ -17,6 +18,10 @@ export class Table extends EventTarget {
       return response.json();
     });
     this.me = street.stalls[0].id;
+    // A sample street lends every owner's key to the visitor. On a real street an owner
+    // opens their own key file, and the page holds only that one.
+    this.streetKey = street.streetKey || "";
+    this.keyring = Object.fromEntries(Object.entries(street.sampleKeys || {}).map(([id, pair]) => [id, pair.privateKey]));
     this.clear();
   }
 
@@ -30,6 +35,7 @@ export class Table extends EventTarget {
     this.deal = null;
     this.note = null;
     this.signatures = {};
+    this.fromLink = false;
     this.changed("clear");
   }
 
@@ -44,8 +50,26 @@ export class Table extends EventTarget {
   /** Mind another stall. Only a sample street lets one person play every owner. */
   sitAt(id) {
     if (!this.stall(id)) throw new Error("No such stall.");
+    if (!this.street.sample) throw new Error("Open that stall's own key file first.");
     this.me = id;
     this.changed("me");
+  }
+
+  /** On a real street: the owner opens their own key file. It stays in this page. */
+  async useKeyFile(words) {
+    let file;
+    try { file = JSON.parse(words); } catch { throw new Error("That is not a stall key file."); }
+    const stall = this.stall(file?.stall);
+    if (!stall || !file.privateKey || !file.streetKey) throw new Error("That key file is not from a stall on this street.");
+    if (file.privateKey.x !== stall.publicKey.x || file.privateKey.y !== stall.publicKey.y) throw new Error("That key does not belong to this stall. Did the stall get a new one?");
+    this.me = stall.id;
+    this.streetKey = file.streetKey;
+    this.keyring = { [stall.id]: file.privateKey };
+    this.changed("me");
+  }
+
+  get ready() {
+    return Boolean(this.streetKey && this.keyring[this.me]);
   }
 
   /** The owner's own slip comes straight from their own site. No agent is needed for it. */
@@ -54,10 +78,14 @@ export class Table extends EventTarget {
     this.changed("slip");
   }
 
+  async openOwn(id) {
+    const stall = this.stall(id);
+    return openSlip(await this.fetchSlip(stall), { stall: id, publicKey: stall.publicKey, streetKey: this.streetKey });
+  }
+
   /** What this owner's own slip says: totals and wishes, for their eyes only. */
   async ownSlip(id = this.me) {
-    const stall = this.stall(id);
-    const slip = await openSlip(await this.fetchSlip(stall), { stall: id, publicKey: stall.publicKey, streetKey: this.street.streetKey });
+    const slip = await this.openOwn(id);
     const sum = (dir) => slip.debts.filter((debt) => debt.dir === dir).reduce((total, debt) => total + debt.centavos, 0);
     return { owes: sum("owe"), owed: sum("owed"), debts: slip.debts.length, wants: slip.words.wants.map((want) => ({ ...want, cap: slip.caps[want.id] })), offers: slip.words.offers };
   }
@@ -80,7 +108,7 @@ export class Table extends EventTarget {
   }
 
   async look() {
-    return wayOut({ slips: this.slips, swaps: this.swaps, stalls: this.street.stalls, streetKey: this.street.streetKey, limits: this.limits, typed: this.typed, not: this.not });
+    return wayOut({ slips: this.slips, swaps: this.swaps, stalls: this.street.stalls, streetKey: this.streetKey, limits: this.limits, typed: this.typed, not: this.not });
   }
 
   /** What every shop would take or give, without any debt or amount. The AI reads this. */
@@ -116,6 +144,7 @@ export class Table extends EventTarget {
   /** Look again with what is already on the table. No AI is needed. */
   async again() {
     this.found = await this.look();
+    this.fromLink = false;
     this.signatures = {};
     this.deal = this.found.circle ? propose(this.found.debts, this.withWords(this.found.circle)) : null;
     this.note = this.deal ? { street: this.street.id, note: newNoteId(), date: new Date().toISOString().slice(0, 10) } : null;
@@ -167,8 +196,13 @@ export class Table extends EventTarget {
   async yes(id = this.me) {
     const { deal, note } = this;
     if (!deal) throw new Error("There is no circle to agree to.");
+    if (!this.keyring[id]) throw new Error("Open your stall key file first.");
     const next = answer(deal, id, true); // throws before anything is signed
-    const signed = await signOwnLegs(note, deal.circle, id, await importSigningKey(this.street.sampleKeys[id].privateKey));
+    if (this.fromLink) {
+      const problem = fitsOwnSlip(deal.circle, id, await this.openOwn(id));
+      if (problem) throw new Error(`${problem} Nothing was signed.`);
+    }
+    const signed = await signOwnLegs(note, deal.circle, id, await importSigningKey(this.keyring[id]));
     for (const [index, signature] of Object.entries(signed)) {
       if (!await checkLeg(note, deal.circle.legs[index], signature, this.stall(id).publicKey)) throw new Error("This stall key does not belong to this stall.");
     }
@@ -176,6 +210,23 @@ export class Table extends EventTarget {
     this.signatures[id] = signed;
     this.deal = next;
     this.changed(next.status === "settled" ? "settled" : "answer");
+  }
+
+  /** The note with the yeses so far, for the next owner. */
+  async pack() {
+    return packNote({ note: this.note, circle: this.deal.circle, signatures: this.signatures }, this.streetKey);
+  }
+
+  /** Take in a note that another owner sent. */
+  async unpack(packed) {
+    const { note, circle, signatures } = await openNote(packed, { street: this.street.id, streetKey: this.streetKey, stalls: this.street.stalls });
+    this.clear();
+    const debts = circle.legs.flatMap((leg) => (leg.debts || []).map((part) => ({ id: part.id, from: leg.from, to: leg.to, centavos: part.centavos })));
+    let deal = propose(debts, circle);
+    for (const shop of Object.keys(signatures)) deal = answer(deal, shop, true);
+    Object.assign(this, { note, signatures, deal, fromLink: true });
+    if (this.street.sample) this.me = circle.shops.find((shop) => deal.answers[shop] === null) || this.me;
+    this.changed("note");
   }
 
   /** The owner says no. Everything stays as it was. */

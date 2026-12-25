@@ -30,7 +30,7 @@ for (const id of street.stalls) {
   const slip = await sealSlip(owner, { stall: id, streetKey: keys.streetKey, signingKey: await importSigningKey(keys.stalls[id].privateKey) });
   makeStall(shop, {
     out: join(DIST, id), kwits: origins.kwits, sampleRouter, slip,
-    sample: { notebook: readFileSync(join(from, "stalls", id, "notebook.txt"), "utf8"), keys: { note: keys.note, streetKey: keys.streetKey, ...keys.stalls[id] } },
+    sample: { notebook: readFileSync(join(from, "stalls", id, "notebook.txt"), "utf8"), keys: { note: keys.note, stall: id, streetKey: keys.streetKey, ...keys.stalls[id] } },
   });
   stalls.push({ id, name: shop.name, trade: shop.trade, color: shop.color, origin: origins[id], publicKey: keys.stalls[id].publicKey });
 }

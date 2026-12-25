@@ -13,7 +13,8 @@ main h3 { font-size: 1.125rem; margin: 1rem 0 .25rem; }
 .notebook #notes { background: var(--pad); color: var(--pen); border: 0; border-top: 1rem solid #8c3b2a; border-radius: .25rem; font-size: 1.0625rem; line-height: 2rem; background-image: repeating-linear-gradient(transparent 0 calc(2rem - 1px), var(--pad-line) calc(2rem - 1px) 2rem); background-attachment: local; padding: 0 1rem; }
 .notebook form { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; justify-items: start; }
 #draft { width: 100%; }
-#keyfile { max-width: 100%; }
+#seal details { width: 100%; }
+#keyfile { width: 100%; min-width: 0; margin-block: .5rem; }
 #draft ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; }
 #draft label { display: flex; gap: .6rem; align-items: baseline; font-size: 1.125rem; }
 #draft input[type="checkbox"] { width: 1.15rem; height: 1.15rem; accent-color: var(--bulb); flex: none; }

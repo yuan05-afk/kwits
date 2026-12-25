@@ -31,8 +31,8 @@ function art(stall, index) {
 }
 
 export class StreetView {
-  constructor({ root, note, stalls, onPick }) {
-    Object.assign(this, { root, note, stalls });
+  constructor({ root, note, stalls, onPick, locked = false }) {
+    Object.assign(this, { root, note, stalls, locked });
     this.nodes = new Map();
     stalls.forEach((stall, index) => {
       const input = h("input", { type: "radio", name: "stall", value: stall.id, onchange: () => onPick(stall.id) });
@@ -54,7 +54,7 @@ export class StreetView {
       const { node, input, under } = this.nodes.get(stall.id);
       const state = states[stall.id] || {};
       input.checked = stall.id === me;
-      input.disabled = busy;
+      input.disabled = busy || this.locked;
       node.classList.toggle("lit", Boolean(state.lit));
       node.classList.toggle("dark", Boolean(state.dark));
       under.replaceChildren(...[stall.id === me ? h("span", { class: "you" }, "Your stall") : null, state.words ? h("span", { class: state.yes ? "said-yes" : "" }, state.words) : null].filter(Boolean));

@@ -63,6 +63,7 @@ button.big { min-height: 3.5rem; padding-inline: 1.8rem; font-size: 1.25rem; }
 .pad .gone { white-space: nowrap; }
 .pad a.receipt { display: inline-flex; align-items: center; min-height: 2.75rem; padding: .5rem 1.1rem; border-radius: .5rem; background: var(--pen); color: #fff; font-weight: 650; line-height: 1.4; text-decoration: none; }
 .pad a.receipt:hover { background: #25476b; }
+.pad .copy { display: grid; grid-template-columns: 1fr auto; gap: .6rem; }
 .pad summary { min-height: 2rem; }
 .pad pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: .875rem/1.4 ui-monospace, Consolas, monospace; background: #fffbe2; padding: .75rem; border-radius: .4rem; }
 .talk, .slip { display: grid; gap: 1rem; }

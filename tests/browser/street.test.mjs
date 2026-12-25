@@ -231,3 +231,50 @@ test("eight visitors at once each get their own street", () => onStreet({}, asyn
     if (index % 2) { await press(visitor, "No"); await padSays(visitor, /You said no/); } else { await press(visitor, "Yes, cancel it"); await press(visitor, "Let the others say yes"); await padSays(visitor, /debt gone/); }
   }));
 }));
+
+test("the note travels as a link: five owners, five browsers, no server", () => onStreet({}, async (page, street) => {
+  await findWayOut(page, street);
+  await press(page, "Yes, cancel it");
+  await press(page, "Pass the note as a link");
+  let link = await page.getByLabel("Link with the note").inputValue();
+  const seenBefore = street.seen.length;
+  for (let owner = 2; owner <= 5; owner++) {
+    const next = await (await page.context().browser().newContext({ reducedMotion: "reduce" })).newPage();
+    await next.goto(link);
+    await next.getByText(`${owner - 1} of 5 owners have agreed`).waitFor();
+    assert.equal(new URL(next.url()).hash, "", "the note leaves the address bar");
+    await press(next, "Yes, cancel it");
+    if (owner < 5) { await press(next, "Pass the note as a link"); link = await next.getByLabel("Link with the note").inputValue(); } else await padSays(next, /41,200\s*pesos of debt gone/);
+  }
+  const secret = link.split("#note=")[1].slice(0, 24);
+  assert.ok(street.seen.length > seenBefore && !street.seen.some(({ path }) => path.includes(secret) || path.includes("#")), "the server never sees the note");
+  await page.goto(`${street.sites.kwits}/#note=AAAA.BBBB`);
+  await page.getByText("This note is damaged").waitFor();
+  await padSays(page, /You said yes/); // the circle in progress is still there
+}));
+
+test("on a real street an owner needs their own key file, and can play only their own stall", () => onStreet({}, async (page, street) => {
+  await page.route("**/street.json", async (route) => {
+    const { streetKey, sampleKeys, ...real } = await (await route.fetch()).json();
+    return route.fulfill({ json: { ...real, sample: false } });
+  });
+  await openKwits(page, street);
+  assert.equal(await page.getByRole("radio", { name: "Rey's Talyer" }).isDisabled(), true);
+  await press(page, "Find a way out");
+  await page.getByText("Open your stall key file first.").waitFor();
+  const open = (file) => page.getByLabel("Open your stall key file").setInputFiles({ name: "k.json", mimeType: "application/json", buffer: Buffer.from(typeof file === "string" ? file : JSON.stringify(file)) });
+  await open("not json");
+  await page.getByText("That is not a stall key file.").waitFor();
+  await open({ stall: "reys_talyer", streetKey: keys.streetKey, privateKey: keys.stalls.koryente.privateKey });
+  await page.getByText("That key does not belong to this stall").waitFor();
+  await open({ stall: "reys_talyer", streetKey: keys.streetKey, privateKey: keys.stalls.reys_talyer.privateKey });
+  await page.getByText("You owe ₱11,300 on this street.").waitFor();
+  await press(page, "Find a way out");
+  await press(page, /Ask all/);
+  await padSays(page, /can go/);
+  await press(page, "Yes, cancel it");
+  await padSays(page, /You said yes/);
+  assert.equal(await page.getByRole("button", { name: "Let the others say yes" }).count(), 0);
+  await press(page, "Pass the note as a link");
+  assert.match(await page.getByLabel("Link with the note").inputValue(), /#note=/);
+}));

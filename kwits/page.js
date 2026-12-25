@@ -21,7 +21,7 @@ let askAll = false; // the visitor said yes to all stalls, for this one search
 let problem = "";
 const contact = {}; // what happened with each stall in this search
 
-const view = new StreetView({ root: $("street"), note: $("banknote"), stalls: street.stalls, onPick: (id) => table.sitAt(id) });
+const view = new StreetView({ root: $("street"), note: $("banknote"), stalls: street.stalls, locked: !street.sample, onPick: (id) => table.sitAt(id) });
 
 // ---------------------------------------------------------------- the street
 function drawStreet() {
@@ -61,7 +61,7 @@ function drawPad() {
     return pad(title("Asking the street"), h("p", {}, "Each stall hands over a sealed slip. Your AI reads only what they would take or give. Plain code looks for the circle."));
   }
   if (mode === "lost") {
-    return pad(title("The search stopped"), h("p", {}, problem || "The AI did not finish the search."), h("p", {}, "Nothing changed for anyone."),
+    return pad(title(table.fromLink || /note|signed/i.test(problem) ? "That did not work" : "The search stopped"), h("p", {}, problem || "The AI did not finish the search."), h("p", {}, "Nothing changed for anyone."),
       h("div", { class: "row" }, button("Try again", find), button("Look without AI, debts only", withoutAi, true), again()));
   }
   if (mode === "none") return noCircle();
@@ -78,8 +78,9 @@ function deal() {
   if (!side) return pad(title(`${pesos(circle.debtGone)} of debt can go`), h("p", {}, "Your stall is not in this circle, so nothing changes for you. Pick a stall that is in it."), h("div", { class: "row" }, again()));
   if (side.mine === true) {
     return pad(title("You said yes"), h("p", {}, `${yes} of ${total} owners have agreed. Nothing changes until all of them do.`),
-      street.sample ? h("p", {}, "On this sample street you can play the other owners too. Pick a stall, or let them all agree.") : null,
-      h("div", { class: "row" }, street.sample ? button("Let the others say yes", othersSayYes) : null, button("Cancel it all", () => refuse(), true)));
+      h("p", {}, street.sample ? "On this sample street you can play the other owners too: pick a stall, or let them all agree." : "Send the note to the next owner. They open it, look at their own side, and pass it on."),
+      h("div", { class: "row" }, street.sample ? button("Let the others say yes", othersSayYes) : null, button("Pass the note as a link", passNote, street.sample), button("Cancel it all", () => refuse(), true)),
+      h("div", { id: "pass" }));
   }
   return pad(title(`${pesos(circle.debtGone)} of debt can go`),
     h("p", {}, `${total} shops are in a circle. This is your side, ${name(table.me)}:`),
@@ -90,8 +91,20 @@ function deal() {
     h("p", { class: "small" }, `${yes} of ${total} owners have agreed. One no cancels everything. ${RULES}`));
 }
 
+/** The note itself, as a link. Everything is inside it, locked, so no server is needed. */
+async function passNote() {
+  const link = `${location.origin}${location.pathname}#note=${await table.pack()}`;
+  const field = h("input", { type: "text", readonly: true, value: link, "aria-label": "Link with the note", onfocus: (event) => event.target.select() });
+  const said = h("p", { class: "small", role: "status" }, "Only someone with this street's key can open it. It carries every yes so far.");
+  $("pass")?.replaceChildren(h("div", { class: "copy" }, field, button("Copy", async () => {
+    try { await navigator.clipboard.writeText(link); said.textContent = "Copied. Send it to the next owner."; } catch { field.focus(); said.textContent = "Press Ctrl and C to copy it."; }
+  }, true)), said);
+  field.focus();
+}
+
 /** Name the shops that are missing, so nobody thinks this is the whole street. */
 function leftOut() {
+  if (!table.found) return null; // this circle came in a note from another owner
   const gone = street.stalls.filter(({ id }) => !table.found.opened.includes(id)).map((stall) => stall.name);
   return gone.length ? h("p", {}, `${list(gone)} did not hand over a slip, so ${gone.length > 1 ? "they were" : "it was"} left out.`) : null;
 }
@@ -151,11 +164,11 @@ function settled() {
   const receipt = table.receipt();
   const count = h("span", { class: "count" }, (circle.debtGone / 100).toLocaleString("en-US"));
   const side = table.sideOf(table.me);
-  const small = [street.sample ? "Sample street: these shops and debts are made up." : "", "Each owner keeps a signed receipt of their own side."].filter(Boolean).join(" ");
+  const small = [street.sample ? "Sample street: these shops and debts are made up." : "", "Write it in your notebook and seal a new slip, so it is not counted twice."].filter(Boolean).join(" ");
   const link = receipt && h("a", { class: "receipt", href: URL.createObjectURL(new Blob([JSON.stringify(receipt, null, 2)], { type: "application/json" })), download: `kwits-receipt-${table.me}.json` }, "Download my signed receipt");
   pad(h("h2", { id: "pad-title", class: "settled" }, count, h("span", { class: "gone" }, "pesos of debt gone."), " ", h("span", { class: "zero" }, "0 pesos moved.")),
     side ? h("ul", { class: "side" }, ...side.words.map((words) => h("li", {}, words))) : h("p", {}, "Your stall was not in this circle."),
-    h("div", { class: "row" }, link, street.sample ? ringButton(circle) : null, again()), h("p", { class: "small" }, small));
+    h("div", { class: "row" }, link, street.sample ? ringButton(circle) : button("Copy the finished note for the others", passNote, true), again()), h("div", { id: "pass" }), h("p", { class: "small" }, small));
   return count;
 }
 
@@ -225,6 +238,7 @@ async function search(message) {
 
 async function find() {
   if (busy) return;
+  if (!table.ready) { progress("Open your stall key file first."); $("stall-key")?.focus(); return; }
   const { me } = table;
   for (const id of Object.keys(contact)) delete contact[id];
   view.place(null);
@@ -304,6 +318,7 @@ async function countUp(node, total) {
 // ---------------------------------------------------------------- your slip
 async function drawSlip() {
   const { me } = table;
+  if (!table.ready) return $("slip").replaceChildren(keyFile());
   try {
     const slip = await table.ownSlip(me);
     if (me !== table.me) return;
@@ -350,6 +365,36 @@ function onEvent(event) {
   if (event.type === "tool.started" && event.tool?.name === "website_find_way_out") progress("Plain code is looking for the circle.");
 }
 
+/** A note in the address: another owner sent it. */
+async function takeNote() {
+  const packed = /^#note=([\w.-]+)$/.exec(location.hash)?.[1];
+  if (!packed) return;
+  if (!table.streetKey) { progress("A note is waiting for you. Open your stall key file to read it."); return; }
+  history.replaceState(null, "", location.pathname + location.search);
+  try {
+    await table.unpack(packed);
+    mode = table.deal.status === "settled" ? "settled" : "deal";
+    draw();
+    if (mode === "deal") view.place(table.me);
+    progress(mode === "deal" ? "Another owner passed you this note." : "Every owner said yes.");
+  } catch (error) {
+    if (table.deal) return progress(error.message); // a bad link never wipes a circle in progress
+    problem = error.message;
+    mode = "lost";
+    draw();
+  }
+}
+addEventListener("hashchange", takeNote);
+
+/** A real street: this owner's key file says which stall is theirs. */
+function keyFile() {
+  const said = h("p", { class: "small", role: "status" });
+  const file = h("input", { type: "file", id: "stall-key", accept: ".json,application/json", onchange: async () => {
+    try { await table.useKeyFile(await file.files[0].text()); said.textContent = ""; await takeNote(); } catch (error) { said.textContent = error.message; }
+  } });
+  return h("div", {}, h("label", { for: "stall-key" }, "Open your stall key file"), file, h("p", { class: "small" }, "It stays in this page and is never sent anywhere."), said);
+}
+
 const assistant = new Assistant({ askContact, askAction, onEvent });
 let talk = { send: async () => null };
 
@@ -364,6 +409,7 @@ table.addEventListener("change", ({ detail }) => {
 $("links").append(...street.stalls.map((stall) => { const link = h("a", { href: `${stall.origin}/` }, stall.name); link.style.setProperty("--stall", stall.color); return h("li", {}, link); }));
 draw();
 drawSlip();
+await takeNote();
 
 try {
   await assistant.start();

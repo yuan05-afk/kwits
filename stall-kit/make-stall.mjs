@@ -75,7 +75,7 @@ async function main(args) {
   const keyFile = join(folder, "stall-keys.json");
   if (!existsSync(keyFile)) {
     const { privateKey, publicKey } = await newStallKeys();
-    writeFileSync(keyFile, json({ streetKey: value("--street-key") || newStreetKey(), privateKey, publicKey }), { mode: 0o600 });
+    writeFileSync(keyFile, json({ stall: shop.id, streetKey: value("--street-key") || newStreetKey(), privateKey, publicKey }), { mode: 0o600 });
     console.log(`Made ${basename(keyFile)}. Keep it private. Give the street its "publicKey" only.`);
   }
   const slipFile = join(folder, "slip.json");
