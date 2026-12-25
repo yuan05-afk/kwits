@@ -278,3 +278,29 @@ test("on a real street an owner needs their own key file, and can play only thei
   await press(page, "Pass the note as a link");
   assert.match(await page.getByLabel("Link with the note").inputValue(), /#note=/);
 }));
+
+test("the server never sends a file from outside a site's folder", () => onStreet({}, async (page, street) => {
+  const { request } = await import("node:http");
+  const status = (path) => new Promise((done) => request({ host: "localhost", port: 4101, path }, (answer) => { answer.resume(); done(answer.statusCode); }).end());
+  for (const path of ["/../kwits/street.json", "/..%2fkwits%2fstreet.json", "/%2e%2e/%2e%2e/%2e%2e/package.json", "/..%5c..%5c..%5cpackage.json", "/%"]) assert.equal(await status(path), 404, path);
+  assert.equal(await status("/shop.json"), 200);
+  assert.ok(street.sites.kwits);
+}));
+
+test("a new Stall Kit shop, with no sample script, passes the official checker", async () => {
+  const { mkdtempSync, rmSync } = await import("node:fs");
+  const { createServer } = await import("node:http");
+  const { spawn } = await import("node:child_process");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const { makeStall } = await import("../../stall-kit/make-stall.mjs");
+  const { sendFile } = await import("../../scripts/serve.mjs");
+  const out = mkdtempSync(join(tmpdir(), "stall-"));
+  makeStall({ id: "kit_check", name: "Kit Check Store", trade: "Sari-sari store", line: "Open late.", hours: "6 to 10", sells: ["Rice"] }, { out, kwits: "https://kwits.example" });
+  const server = createServer((request, response) => sendFile(out, new URL(request.url, "http://x").pathname, request, response));
+  try {
+    await new Promise((ready) => server.listen(4111, "localhost", ready));
+    const text = await new Promise((done) => { let all = ""; const child = spawn(process.execPath, ["vendor/agentic-web/conformance/check_site.mjs", "http://localhost:4111/", "--local-site"]); child.stdout.on("data", (part) => { all += part; }); child.on("close", () => done(all)); });
+    assert.match(text, /Result: PASS/);
+  } finally { server.closeAllConnections(); server.close(); rmSync(out, { recursive: true, force: true }); }
+});

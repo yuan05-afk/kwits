@@ -34,7 +34,7 @@ ${shop.sample ? '<p class="sample-note">A made-up shop. Its goods, notebook and 
     <div id="counter"></div>
     <p id="who-answers" class="small"></p>
   </section>
-  <section class="notebook" aria-labelledby="notebook-title">
+  <section class="notebook" id="notebook" hidden aria-labelledby="notebook-title">
     <h2 id="notebook-title">The owner's notebook</h2>
     <p>Notes stay in this page. The AI reads them on your key, you check every row, then this page seals them.</p>
     <label for="notes">Notes, one debt or wish on each line</label>

@@ -56,6 +56,11 @@ export class Assistant {
     return this.engine.mockLLM === true;
   }
 
+  /** True while the visitor has not given a key of their own. */
+  get needsKey() {
+    return !this.engine.byokKey;
+  }
+
   /** The model that answers now, in words. */
   get modelName() {
     if (this.isSample) return "Sample script";

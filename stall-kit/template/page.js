@@ -25,9 +25,9 @@ try {
   $("counter").append(counter.element);
   $("who-answers").textContent = assistant.isSample
     ? "A sample script answers now, not an AI. Add a key to talk to a real one."
-    : `${assistant.modelName} answers, on your key.`;
+    : assistant.needsKey ? "Add your own AI key to talk to this counter." : `${assistant.modelName} answers, on your key.`;
   $("key").append(keyPanel(assistant));
-  $("key").closest("details").open = assistant.isSample;
+  $("key").closest("details").open = assistant.needsKey;
   $("read").addEventListener("click", async () => {
     notebook.open($("notes").value);
     $("read").disabled = true;
@@ -40,6 +40,9 @@ try {
   $("counter").append(h("p", { class: "problem" }, `The assistant could not start. ${error.message}`));
 }
 
+// Shown only now: before the counter was ready, a visitor (or the organizers' checker)
+// could take the notes box for the message box.
+$("notebook").hidden = false;
 $("notes").addEventListener("input", () => notebook.open($("notes").value));
 if (SAMPLE) $("notes").value = await (await fetch("sample-notebook.txt")).text();
 notebook.open($("notes").value);

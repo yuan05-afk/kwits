@@ -27,22 +27,27 @@ export async function serveStreet({ place = "local", down = [], slow = 0, model 
       const url = new URL(request.url, origin);
       seen.push({ site: id, method: request.method, path: request.url, from: request.headers.origin || "", auth: Boolean(request.headers.authorization) });
       if (id === "kwits" && url.pathname.startsWith("/sample/v1/")) return sample(request, response, url, { slow, model });
-      const headers = headersFor(url.pathname, { partners: id === "kwits" ? partners : [] });
-      try {
-        const path = normalize(join(folder, decodeURIComponent(url.pathname.endsWith("/") ? `${url.pathname}index.html` : url.pathname)));
-        if (!path.startsWith(folder + sep)) throw new Error("outside");
-        const body = await readFile(path);
-        response.writeHead(200, { ...headers, "Content-Type": TYPES[extname(path)] || "application/octet-stream", "Cache-Control": "no-cache" });
-        response.end(request.method === "HEAD" ? undefined : body);
-      } catch {
-        response.writeHead(404, { ...headers, "Content-Type": "text/plain; charset=utf-8" });
-        response.end("Not found");
-      }
+      return sendFile(folder, url.pathname, request, response, id === "kwits" ? partners : []);
     });
     await new Promise((ready, fail) => server.once("error", fail).listen(Number(port), hostname, ready));
     servers.push(server);
   }
   return { sites, seen, stop: () => Promise.all(servers.map((server) => new Promise((done) => { server.close(done); server.closeAllConnections(); }))) };
+}
+
+/** Send one file of a site, with the live headers. Nothing outside the folder is ever sent. */
+export async function sendFile(folder, asked, request, response, partners = []) {
+  const headers = headersFor(asked, { partners });
+  try {
+    const path = normalize(join(folder, decodeURIComponent(asked.endsWith("/") ? `${asked}index.html` : asked)));
+    if (!path.startsWith(normalize(folder) + sep)) throw new Error("outside");
+    const body = await readFile(path);
+    response.writeHead(200, { ...headers, "Content-Type": TYPES[extname(path)] || "application/octet-stream", "Cache-Control": "no-cache" });
+    response.end(request.method === "HEAD" ? undefined : body);
+  } catch {
+    response.writeHead(404, { ...headers, "Content-Type": "text/plain; charset=utf-8" });
+    response.end("Not found");
+  }
 }
 
 async function sample(request, response, url, { slow, model }) {

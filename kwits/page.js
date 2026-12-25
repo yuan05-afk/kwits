@@ -420,7 +420,7 @@ try {
   });
   $("talk").append(talk.element);
   $("key").append(keyPanel(assistant));
-  $("own-ai").open = assistant.isSample;
+  $("own-ai").open = assistant.needsKey;
   $("who-answers").textContent = assistant.isSample
     ? "A sample script answers now, not an AI. It runs the same agents, rules and tools. Add a key to use a real one."
     : `${assistant.modelName} answers, on your key.`;
