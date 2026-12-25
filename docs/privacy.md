@@ -8,7 +8,9 @@ Measured by `tests/browser/privacy.test.mjs`, which records everything that leav
 | Your AI provider | The same words, and your own side of the result: "You stop owing Tonio ₱10,300". Never another shop's debts, a tally, or a sealed slip. |
 | Another owner, using the page | Their own side only: the shop before them and the shop after them. |
 | Another owner **who takes the page apart** with a browser's developer tools | **Who owes whom on their street, and how much.** |
-| Us | Nothing. There is no database. The sample script answers and forgets. |
+| Someone who gets a note link | Without the street's key, nothing: the note is locked. With the key and developer tools, the whole circle in that note. The link part after `#` is not sent to a server. |
+| Us | No debts. There is no database. The sample script answers and keeps nothing. |
+| The company that hosts the sites | What any web host sees: which pages were opened, when, and from which internet address. With no key of your own, also the words sent to the sample script. |
 
 ## The honest limit
 
