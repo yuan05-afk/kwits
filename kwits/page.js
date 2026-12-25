@@ -84,22 +84,28 @@ function deal() {
   return pad(title(`${pesos(circle.debtGone)} of debt can go`),
     h("p", {}, `${total} shops are in a circle. This is your side, ${name(table.me)}:`),
     h("ul", { class: "side" }, ...side.words.map((words) => h("li", {}, words))),
+    leftOut(),
     side.takesSwap ? lowerForm(side.takesSwap) : null,
     h("div", { class: "row" }, button("Yes, cancel it", sayYes), button("No", () => refuse(), true)),
     h("p", { class: "small" }, `${yes} of ${total} owners have agreed. One no cancels everything. ${RULES}`));
 }
 
+/** Name the shops that are missing, so nobody thinks this is the whole street. */
+function leftOut() {
+  const gone = street.stalls.filter(({ id }) => !table.found.opened.includes(id)).map((stall) => stall.name);
+  return gone.length ? h("p", {}, `${list(gone)} did not hand over a slip, so ${gone.length > 1 ? "they were" : "it was"} left out.`) : null;
+}
+
 function lowerForm(swap) {
   const input = h("input", { id: "lower", type: "text", inputmode: "decimal", value: pesos(table.deal.circle.centavos) });
   const note = h("p", { class: "small", role: "status" });
-  const change = () => act(async () => {
+  const change = () => {
     const centavos = parsePesos(input.value);
     if (!centavos) { note.textContent = "Write an amount in pesos, such as 5,000."; input.focus(); return; }
-    if (centavos >= table.deal.circle.centavos) { note.textContent = "That is not lower. The amount stays as it is."; return; }
+    if (centavos >= table.deal.circle.centavos) { note.textContent = "That is not lower. The amount stays as it is."; input.focus(); return; }
     const [taker, want] = swap.id.split(">")[0].split("/");
-    await table.lower(taker, want, centavos);
-    showResult();
-  });
+    act(async () => { await table.lower(taker, want, centavos); showResult(); });
+  };
   return h("details", {}, h("summary", {}, "Take less of it"), h("div", { class: "fields" }, h("label", { for: "lower" }, "Most I would take, in pesos"), input), h("div", { class: "row" }, button("Use this limit", change, true)), note);
 }
 
@@ -133,11 +139,11 @@ function refused() {
 }
 
 function noCircle() {
-  const gone = table.found.opened.length ? street.stalls.filter(({ id }) => !table.found.opened.includes(id)).map((stall) => stall.name) : street.stalls.map((stall) => stall.name);
+  const missing = leftOut();
   return pad(title("No way out today"),
     h("p", {}, "The debts and swaps on the table do not close into a circle. Nothing changed for anyone."),
-    gone.length ? h("p", {}, `${list(gone)} did not hand over a slip, so ${gone.length > 1 ? "they were" : "it was"} left out.`) : null,
-    h("p", {}, "One more swap may close it."), insteadForm(), h("div", { class: "row" }, gone.length ? button("Ask the street again", find, true) : null, again()));
+    missing,
+    h("p", {}, "One more swap may close it."), insteadForm(), h("div", { class: "row" }, missing ? button("Ask the street again", find, true) : null, again()));
 }
 
 function settled() {
@@ -265,14 +271,16 @@ const othersSayYes = () => act(async () => {
     await view.fly(id, 750);
     await agree(id);
     if (table.deal.status !== "waiting") break;
+    drawPad();
+    lock();
   }
 });
 
 function refuse() {
   if (busy) return;
+  mode = "refused";
   table.no(table.me);
   view.place(null);
-  mode = "refused";
   progress("");
   draw();
   $("pad").focus({ preventScroll: true });
@@ -280,6 +288,7 @@ function refuse() {
 
 async function countUp(node, total) {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  node.textContent = "0";
   const start = performance.now();
   await new Promise((done) => {
     const step = (now) => {
@@ -348,7 +357,8 @@ $("sample-note").hidden = !street.sample;
 $("find").addEventListener("click", find);
 table.addEventListener("change", ({ detail }) => {
   if (detail === "me") { drawSlip(); if (mode !== "start" && !busy) view.place(mode === "deal" && table.deal?.answers[table.me] === null ? table.me : view.at); }
-  if (detail === "found" && !busy) showResult(); // the owner asked in the chat
+  if (busy) return drawStreet(); // the running step draws the pad when it knows the outcome
+  if (detail === "found") return showResult(); // the owner asked in the chat
   draw();
 });
 $("links").append(...street.stalls.map((stall) => { const link = h("a", { href: `${stall.origin}/` }, stall.name); link.style.setProperty("--stall", stall.color); return h("li", {}, link); }));

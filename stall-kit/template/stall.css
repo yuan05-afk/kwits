@@ -9,10 +9,11 @@ main h3 { font-size: 1.125rem; margin: 1rem 0 .25rem; }
 .goods .settings { margin-top: 1.5rem; }
 .goods ul { list-style: none; padding: 0; margin-bottom: 1rem; font-size: 1.1875rem; display: grid; gap: .5rem; }
 .talk { display: grid; gap: .75rem; align-content: start; }
-.notebook { grid-column: 1 / -1; display: grid; gap: .75rem; justify-items: start; }
+.notebook { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; justify-items: start; }
 .notebook #notes { background: var(--pad); color: var(--pen); border: 0; border-top: 1rem solid #8c3b2a; border-radius: .25rem; font-size: 1.0625rem; line-height: 2rem; background-image: repeating-linear-gradient(transparent 0 calc(2rem - 1px), var(--pad-line) calc(2rem - 1px) 2rem); background-attachment: local; padding: 0 1rem; }
-.notebook form { width: 100%; display: grid; gap: 1rem; justify-items: start; }
+.notebook form { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; justify-items: start; }
 #draft { width: 100%; }
+#keyfile { max-width: 100%; }
 #draft ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; }
 #draft label { display: flex; gap: .6rem; align-items: baseline; font-size: 1.125rem; }
 #draft input[type="checkbox"] { width: 1.15rem; height: 1.15rem; accent-color: var(--bulb); flex: none; }
