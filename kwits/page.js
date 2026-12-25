@@ -1,21 +1,374 @@
+// The page: turns what is on the table into one decision at a time.
 import { Assistant } from "./web/assistant.js";
 import { ask, askAction } from "./web/asking.js";
 import { chat } from "./web/chat.js";
 import { h } from "./web/dom.js";
 import { keyPanel } from "./web/key-panel.js";
+import { parsePesos, pesos } from "./core/money.js";
+import { StreetView } from "./street-view.js";
 import { table } from "./the-table.js";
-const assistant = new Assistant({
-  askContact: async (info) => (await ask({ title: `Ask ${info.peerLabel}?`, body: [h("p", {}, info.requestText)], choices: [{ label: "Yes, ask", value: "allow", main: true }], no: "No" })) || "decline",
-  askAction,
+
+const $ = (id) => document.getElementById(id);
+const { street } = table;
+const name = (id) => table.stall(id).name;
+const list = (names) => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`);
+const button = (label, onclick, quiet) => h("button", { type: "button", class: quiet ? "quiet" : "", onclick }, label);
+const RULES = "Kwits moves no money. Your invoices stay as they are, and trading goods can still be taxed. Not legal or tax advice.";
+
+let mode = "start"; // start, asking, deal, refused, none, lost, settled
+let busy = false; // true while the note flies or the AI works
+let askAll = false; // the visitor said yes to all stalls, for this one search
+let problem = "";
+const contact = {}; // what happened with each stall in this search
+
+const view = new StreetView({ root: $("street"), note: $("banknote"), stalls: street.stalls, onPick: (id) => table.sitAt(id) });
+
+// ---------------------------------------------------------------- the street
+function drawStreet() {
+  const states = {};
+  for (const { id } of street.stalls) {
+    const said = table.deal?.answers[id];
+    if (table.deal && said === undefined) states[id] = { words: "Not in this circle" };
+    else if (said === true) states[id] = { lit: true, yes: true, words: "Said yes" };
+    else if (said === false) states[id] = { words: "Said no" };
+    else if (contact[id] === "gone") states[id] = { dark: true, words: "No answer" };
+    else if (contact[id] === "asking") states[id] = { lit: true, words: "Being asked" };
+    else if (contact[id] === "in") states[id] = { lit: true, words: table.deal ? "Not answered yet" : "Slip is here" };
+  }
+  view.show(table.me, states, busy);
+}
+
+// ---------------------------------------------------------------- the pad
+function pad(...content) {
+  $("opening").hidden = content.length > 0;
+  $("pad").hidden = !content.length;
+  $("pad").replaceChildren(...content.flat().filter(Boolean));
+}
+const title = (text) => h("h2", { id: "pad-title" }, text);
+const again = () => button("Start again", () => { reset(); }, true);
+
+function reset() {
+  for (const id of Object.keys(contact)) delete contact[id];
+  view.place(null);
+  view.ring(null);
+  mode = "start";
+  table.clear();
+}
+
+function drawPad() {
+  if (mode === "start") return pad();
+  if (mode === "asking") {
+    return pad(title("Asking the street"), h("p", {}, "Each stall hands over a sealed slip. Your AI reads only what they would take or give. Plain code looks for the circle."));
+  }
+  if (mode === "lost") {
+    return pad(title("The search stopped"), h("p", {}, problem || "The AI did not finish the search."), h("p", {}, "Nothing changed for anyone."),
+      h("div", { class: "row" }, button("Try again", find), button("Look without AI, debts only", withoutAi, true), again()));
+  }
+  if (mode === "none") return noCircle();
+  if (mode === "refused") return refused();
+  if (mode === "settled") return settled();
+  return deal();
+}
+
+function deal() {
+  const { circle, answers } = table.deal;
+  const side = table.sideOf(table.me);
+  const yes = Object.values(answers).filter((said) => said === true).length;
+  const total = circle.shops.length;
+  if (!side) return pad(title(`${pesos(circle.debtGone)} of debt can go`), h("p", {}, "Your stall is not in this circle, so nothing changes for you. Pick a stall that is in it."), h("div", { class: "row" }, again()));
+  if (side.mine === true) {
+    return pad(title("You said yes"), h("p", {}, `${yes} of ${total} owners have agreed. Nothing changes until all of them do.`),
+      street.sample ? h("p", {}, "On this sample street you can play the other owners too. Pick a stall, or let them all agree.") : null,
+      h("div", { class: "row" }, street.sample ? button("Let the others say yes", othersSayYes) : null, button("Cancel it all", () => refuse(), true)));
+  }
+  return pad(title(`${pesos(circle.debtGone)} of debt can go`),
+    h("p", {}, `${total} shops are in a circle. This is your side, ${name(table.me)}:`),
+    h("ul", { class: "side" }, ...side.words.map((words) => h("li", {}, words))),
+    side.takesSwap ? lowerForm(side.takesSwap) : null,
+    h("div", { class: "row" }, button("Yes, cancel it", sayYes), button("No", () => refuse(), true)),
+    h("p", { class: "small" }, `${yes} of ${total} owners have agreed. One no cancels everything. ${RULES}`));
+}
+
+function lowerForm(swap) {
+  const input = h("input", { id: "lower", type: "text", inputmode: "decimal", value: pesos(table.deal.circle.centavos) });
+  const note = h("p", { class: "small", role: "status" });
+  const change = () => act(async () => {
+    const centavos = parsePesos(input.value);
+    if (!centavos) { note.textContent = "Write an amount in pesos, such as 5,000."; input.focus(); return; }
+    if (centavos >= table.deal.circle.centavos) { note.textContent = "That is not lower. The amount stays as it is."; return; }
+    const [taker, want] = swap.id.split(">")[0].split("/");
+    await table.lower(taker, want, centavos);
+    showResult();
+  });
+  return h("details", {}, h("summary", {}, "Take less of it"), h("div", { class: "fields" }, h("label", { for: "lower" }, "Most I would take, in pesos"), input), h("div", { class: "row" }, button("Use this limit", change, true)), note);
+}
+
+function insteadForm() {
+  const words = h("input", { id: "instead", type: "text", maxlength: "120", placeholder: "For example: food for our Saturday crew" });
+  const cap = h("input", { id: "instead-cap", type: "text", inputmode: "decimal", placeholder: "5,000" });
+  const note = h("p", { class: "small", role: "status" });
+  const look = () => {
+    const centavos = parsePesos(cap.value);
+    if (words.value.trim().length < 3) { note.textContent = "Say what you would take."; words.focus(); return; }
+    if (!centavos) { note.textContent = "Write the most you would take, in pesos, such as 5,000."; cap.focus(); return; }
+    try { table.wantInstead(table.me, words.value, centavos); } catch (error) { note.textContent = error.message; return; }
+    search(`I own ${name(table.me)}. I would take this instead: "${words.value.trim()}". Look again.`);
+  };
+  return h("form", { onsubmit: (event) => { event.preventDefault(); look(); } },
+    h("div", { class: "fields" }, h("label", { for: "instead" }, "What would you take instead of cash?"), words, h("label", { for: "instead-cap" }, "Up to, in pesos"), cap),
+    note, h("div", { class: "row" }, h("button", { type: "submit" }, "Look again with this")));
+}
+
+function refused() {
+  const refuser = Object.entries(table.deal.answers).find(([, said]) => said === false)[0];
+  const swap = refuser === table.me ? table.sideOf(table.me)?.takesSwap || table.sideOf(table.me)?.givesSwap : null;
+  const takes = refuser === table.me && table.sideOf(table.me)?.takesSwap;
+  const retry = (left) => act(async () => { await table.without(left); showResult(); });
+  return pad(title(refuser === table.me ? "You said no" : `${name(refuser)} said no`),
+    h("p", {}, "The whole circle is off. Every debt stays exactly as it was."),
+    takes ? insteadForm() : null,
+    h("div", { class: "row" },
+      swap ? button("Look again without this swap", () => retry({ swap: swap.id }), Boolean(takes)) : button(`Look again without ${refuser === table.me ? "my stall" : name(refuser)}`, () => retry({ shop: refuser })),
+      again()));
+}
+
+function noCircle() {
+  const gone = table.found.opened.length ? street.stalls.filter(({ id }) => !table.found.opened.includes(id)).map((stall) => stall.name) : street.stalls.map((stall) => stall.name);
+  return pad(title("No way out today"),
+    h("p", {}, "The debts and swaps on the table do not close into a circle. Nothing changed for anyone."),
+    gone.length ? h("p", {}, `${list(gone)} did not hand over a slip, so ${gone.length > 1 ? "they were" : "it was"} left out.`) : null,
+    h("p", {}, "One more swap may close it."), insteadForm(), h("div", { class: "row" }, gone.length ? button("Ask the street again", find, true) : null, again()));
+}
+
+function settled() {
+  const { circle } = table.deal;
+  const receipt = table.receipt();
+  const count = h("span", { class: "count" }, (circle.debtGone / 100).toLocaleString("en-US"));
+  const side = table.sideOf(table.me);
+  const small = [street.sample ? "Sample street: these shops and debts are made up." : "", "Each owner keeps a signed receipt of their own side."].filter(Boolean).join(" ");
+  const link = receipt && h("a", { class: "receipt", href: URL.createObjectURL(new Blob([JSON.stringify(receipt, null, 2)], { type: "application/json" })), download: `kwits-receipt-${table.me}.json` }, "Download my signed receipt");
+  pad(h("h2", { id: "pad-title", class: "settled" }, count, h("span", { class: "gone" }, "pesos of debt gone."), " ", h("span", { class: "zero" }, "0 pesos moved.")),
+    side ? h("ul", { class: "side" }, ...side.words.map((words) => h("li", {}, words))) : h("p", {}, "Your stall was not in this circle."),
+    h("div", { class: "row" }, link, street.sample ? ringButton(circle) : null, again()), h("p", { class: "small" }, small));
+  return count;
+}
+
+function ringButton(circle) {
+  const legs = circle.legs.map((leg) => ({
+    from: leg.from, to: leg.to, swap: leg.kind === "swap", short: leg.kind === "swap" ? "goods instead" : pesos(leg.centavos),
+    label: leg.kind === "swap" ? `${name(leg.from)} takes ${pesos(leg.centavos)} of goods from ${name(leg.to)}` : `${name(leg.from)} owed ${name(leg.to)} ${pesos(leg.centavos)}`,
+  }));
+  let on = false;
+  const toggle = h("button", { type: "button", class: "quiet", "aria-pressed": "false", onclick: () => {
+    on = !on;
+    if (on) showStreet();
+    view.ring(on ? legs : null);
+    toggle.setAttribute("aria-pressed", String(on));
+    progress(on ? "The whole circle, shown on the sample street only. Real owners never see this." : "");
+  } }, "Show the whole circle");
+  return toggle;
+}
+
+// ---------------------------------------------------------------- what happens
+const progress = (text) => { $("progress").textContent = text; };
+const draw = () => { drawStreet(); drawPad(); lock(); };
+const lock = () => { $("find").disabled = busy; for (const item of $("pad").querySelectorAll("button, input")) item.disabled = busy; };
+
+/** Run one thing at a time, and never leave the page stuck. */
+async function act(work) {
+  if (busy) return;
+  busy = true;
+  drawStreet();
+  lock();
+  try { await work(); } catch (error) { problem = error.message; mode = "lost"; } finally { busy = false; draw(); }
+}
+
+function showResult() {
+  for (const { id } of street.stalls) contact[id] = table.found?.opened.includes(id) ? "in" : "gone";
+  mode = table.deal ? "deal" : "none";
+  progress("");
+  draw();
+  view.place(table.deal && table.sideOf(table.me) ? table.me : null);
+  $("pad").focus({ preventScroll: true });
+  if ($("pad").getBoundingClientRect().top < 0) $("pad").scrollIntoView({ block: "start" });
+}
+
+/** Send one message to the go-between and wait for its circle. */
+async function search(message) {
+  await act(async () => {
+    table.found = null;
+    table.deal = null;
+    problem = "";
+    mode = "asking";
+    view.ring(null);
+    draw();
+    progress("Waiting for the first answer.");
+    const slow = setTimeout(() => progress("Still working. Some AI models need up to 90 seconds."), 15000);
+    try {
+      const answer = await talk.send(message);
+      if (table.found) return showResult();
+      problem = answer ? "The AI answered without looking for a circle." : "The AI could not be reached, or it stopped before the end. The go-between's last message says why.";
+      mode = "lost";
+      progress("");
+    } finally {
+      clearTimeout(slow);
+      askAll = false;
+    }
+  });
+}
+
+async function find() {
+  if (busy) return;
+  const { me } = table;
+  for (const id of Object.keys(contact)) delete contact[id];
+  view.place(null);
+  table.clear();
+  try { await table.bringOwnSlip(); contact[me] = "in"; } catch { contact[me] = "gone"; }
+  const others = street.stalls.filter(({ id }) => id !== me).slice(0, 4).map((stall) => stall.name);
+  await search(`I own ${name(me)}. Find a way out. Ask ${others.join(", ")}.`);
+}
+
+const withoutAi = () => act(async () => { await table.lookWithoutAi(); showResult(); });
+
+/** The next owner in street order who has not answered. The order says nothing about debts. */
+function nextOwner() {
+  const ids = street.stalls.map((stall) => stall.id);
+  const from = ids.indexOf(table.me);
+  return [...ids.slice(from + 1), ...ids.slice(0, from + 1)].find((id) => table.deal.answers[id] === null);
+}
+
+async function agree(id) {
+  await table.yes(id);
+  drawStreet();
+  if (table.deal.status !== "settled") return;
+  await view.fly(table.me);
+  mode = "settled";
+  const count = settled();
+  if ($("pad").getBoundingClientRect().top < 0) $("pad").scrollIntoView({ block: "start", behavior: "smooth" });
+  await Promise.all([view.vanish(), countUp(count, table.deal.circle.debtGone / 100)]);
+}
+
+async function sayYes() {
+  await act(() => agree(table.me));
+  if (mode !== "deal" || table.deal?.status !== "waiting") return;
+  view.fly(nextOwner()); // it flies while the page is ready for the next press
+}
+
+// On a phone the street can be below the screen. Bring it in, so the note can be seen flying.
+function showStreet() {
+  if ($("street").getBoundingClientRect().bottom > innerHeight) $("street").scrollIntoView({ block: "end", behavior: "smooth" });
+}
+
+const othersSayYes = () => act(async () => {
+  showStreet();
+  for (let id = nextOwner(); id; id = nextOwner()) {
+    await view.fly(id, 750);
+    await agree(id);
+    if (table.deal.status !== "waiting") break;
+  }
 });
-await assistant.start();
-const talk = chat({ assistant, label: "Ask Kwits", placeholder: "Ask", them: "Kwits" });
-document.getElementById("talk").append(talk.element);
-document.getElementById("key").append(keyPanel(assistant));
-document.getElementById("find").addEventListener("click", async () => {
-  await table.bringOwnSlip();
-  const others = table.street.stalls.filter(({ id }) => id !== table.me).map(({ name }) => name);
-  await talk.send(`I own ${table.stall(table.me).name}. Find a way out. Ask ${others.join(", ")}.`);
-  document.getElementById("state").textContent = JSON.stringify(table.summary(), null, 1);
+
+function refuse() {
+  if (busy) return;
+  table.no(table.me);
+  view.place(null);
+  mode = "refused";
+  progress("");
+  draw();
+  $("pad").focus({ preventScroll: true });
+}
+
+async function countUp(node, total) {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const start = performance.now();
+  await new Promise((done) => {
+    const step = (now) => {
+      const t = Math.min(1, (now - start) / 1100);
+      node.textContent = Math.round(total * (1 - (1 - t) ** 3)).toLocaleString("en-US");
+      if (t < 1) requestAnimationFrame(step); else done();
+    };
+    requestAnimationFrame(step);
+    setTimeout(() => { node.textContent = total.toLocaleString("en-US"); done(); }, 1600); // a hidden tab gets no frames
+  });
+}
+
+// ---------------------------------------------------------------- your slip
+async function drawSlip() {
+  const { me } = table;
+  try {
+    const slip = await table.ownSlip(me);
+    if (me !== table.me) return;
+    $("slip").replaceChildren(
+      h("p", { class: "sum" }, slip.owes ? `You owe ${pesos(slip.owes)} on this street. ` : "You owe nobody on this street. ", slip.owed ? `You are owed ${pesos(slip.owed)}.` : "Nobody owes you."),
+      slip.wants.length ? h("div", {}, h("p", {}, "Instead of cash, you would take:"), h("ul", {}, ...slip.wants.map((want) => h("li", {}, `${want.note}, up to ${pesos(want.cap)}`)))) : "",
+      slip.offers.length ? h("div", {}, h("p", {}, "You can give:"), h("ul", {}, ...slip.offers.map((offer) => h("li", {}, offer.note)))) : "",
+      h("p", { class: "small" }, "Only you see these amounts. The other shops see a locked slip. ", h("a", { href: `${table.stall(me).origin}/` }, `Open ${name(me)}`), " to change it."));
+  } catch {
+    if (me === table.me) $("slip").replaceChildren(h("p", {}, `${name(me)} is not answering, so its slip cannot be read now.`));
+  }
+}
+
+// ---------------------------------------------------------------- the go-between
+async function askContact(info) {
+  const stall = street.stalls.find(({ origin }) => new URL(origin).host === info.peerOrigin);
+  if (!stall) return "decline";
+  if (askAll) return "allow";
+  const others = street.stalls.filter(({ id }) => id !== table.me && contact[id] !== "in");
+  const every = mode === "asking" && others.length > 1;
+  const count = ["", "one", "two", "three", "four"][others.length] || others.length;
+  const answer = await ask({
+    title: every ? "Ask the other stalls?" : `Ask ${stall.name}?`,
+    body: [
+      h("p", {}, every ? `Kwits wants to visit ${list(others.map((item) => item.name))}, and run their agents here, on your AI.` : `Kwits wants to visit ${stall.name}, and run its agent here, on your AI.`),
+      h("p", {}, "It will send this, and nothing about your own debts:"), h("blockquote", {}, info.requestText)],
+    choices: [...(every ? [{ label: `Ask all ${count}`, value: "all", main: true }] : []), { label: `Ask ${every ? "only " : ""}${stall.name}`, value: "allow", main: !every }],
+    no: "Do not ask",
+  });
+  if (answer === "all") { askAll = true; return "allow"; }
+  return answer === "allow" ? "allow" : "decline";
+}
+
+function onEvent(event) {
+  const stall = event.tool && street.stalls.find(({ id }) => id === event.tool.name);
+  if (stall && event.source?.agent === "go_between") {
+    if (event.type === "tool.started") contact[stall.id] = "asking";
+    if (event.type === "tool.failed") contact[stall.id] = "gone";
+    if (event.type === "tool.completed") contact[stall.id] = /declined|^Skipped|^Error/.test(event.resultPreview) ? "gone" : "in";
+    const waiting = street.stalls.filter(({ id }) => contact[id] === "asking").map((item) => item.name);
+    if (mode === "asking") progress(waiting.length ? `Asking ${list(waiting)}.` : "All answers are in. Matching what shops would take and give.");
+    drawStreet();
+  }
+  if (event.type === "tool.started" && event.tool?.name === "website_find_way_out") progress("Plain code is looking for the circle.");
+}
+
+const assistant = new Assistant({ askContact, askAction, onEvent });
+let talk = { send: async () => null };
+
+$("sample-note").hidden = !street.sample;
+$("find").addEventListener("click", find);
+table.addEventListener("change", ({ detail }) => {
+  if (detail === "me") { drawSlip(); if (mode !== "start" && !busy) view.place(mode === "deal" && table.deal?.answers[table.me] === null ? table.me : view.at); }
+  if (detail === "found" && !busy) showResult(); // the owner asked in the chat
+  draw();
 });
-window.__kwits = { table, assistant };
+$("links").append(...street.stalls.map((stall) => { const link = h("a", { href: `${stall.origin}/` }, stall.name); link.style.setProperty("--stall", stall.color); return h("li", {}, link); }));
+draw();
+drawSlip();
+
+try {
+  await assistant.start();
+  talk = chat({
+    assistant, label: "Message to the go-between", placeholder: "Ask how it works, or say what you would take instead", them: "Kwits",
+    greeting: "I look for debts that go in a circle. I never move money, and I cannot agree for you.",
+    suggestions: ["How does Kwits work?", "Can you move the money for us?"],
+  });
+  $("talk").append(talk.element);
+  $("key").append(keyPanel(assistant));
+  $("own-ai").open = assistant.isSample;
+  $("who-answers").textContent = assistant.isSample
+    ? "A sample script answers now, not an AI. It runs the same agents, rules and tools. Add a key to use a real one."
+    : `${assistant.modelName} answers, on your key.`;
+} catch (error) {
+  $("talk").append(h("p", { class: "problem" }, `The go-between could not start. ${error.message}`));
+}
+window.__kwits = { table, assistant, ready: true };

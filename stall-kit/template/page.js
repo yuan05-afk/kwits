@@ -28,9 +28,13 @@ try {
     : `${assistant.modelName} answers, on your key.`;
   $("key").append(keyPanel(assistant));
   $("key").closest("details").open = assistant.isSample;
-  $("read").addEventListener("click", () => {
+  $("read").addEventListener("click", async () => {
     notebook.open($("notes").value);
-    counter.send("Read my notebook and draft my slip.");
+    $("read").disabled = true;
+    $("reading").textContent = "Reading your notes";
+    const answer = await counter.send("Read my notebook and draft my slip.");
+    $("read").disabled = false;
+    $("reading").textContent = notebook.rows ? "Check every row below." : answer ? "No rows were drafted. The counter's last message says why." : "The AI could not be reached. The counter's last message says why.";
   });
 } catch (error) {
   $("counter").append(h("p", { class: "problem" }, `The assistant could not start. ${error.message}`));
@@ -62,9 +66,9 @@ function draw() {
     }),
     wants: rows.wants.map((want) => {
       const cap = h("input", { type: "text", inputmode: "decimal", value: pesos(want.cap), "aria-label": `Most I would take: ${want.note}` });
-      return { ...item(want.text, `I would take: ${want.note}`, h("div", { class: "tally" }, h("span", {}, "up to"), cap)), want, cap };
+      return { ...item(want.text, want.note, h("div", { class: "tally" }, h("span", {}, "up to"), cap)), want, cap };
     }),
-    offers: rows.offers.map((offer) => ({ ...item(offer.text, `I can give: ${offer.note}`), offer })),
+    offers: rows.offers.map((offer) => ({ ...item(offer.text, offer.note), offer })),
   };
   for (const part of [list("Debts", rows.view.debts), list("Instead of cash, I would take", rows.view.wants), list("I can give", rows.view.offers)]) if (part) out.append(part);
   if (rows.dropped.length) out.append(h("p", { class: "problem" }, `${rows.dropped.length} row${rows.dropped.length > 1 ? "s were" : " was"} left out: ${rows.dropped.map((entry) => `line ${entry.line}, ${entry.reason}`).join(" ")}`));

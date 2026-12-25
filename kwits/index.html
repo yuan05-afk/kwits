@@ -3,18 +3,129 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kwits</title>
+<title>Kwits: the debts cancel, no money moves</title>
+<meta name="description" content="Shops that owe each other often owe in a circle. Kwits lets their own websites find that circle, so the debts cancel and no money moves.">
+<meta name="theme-color" content="#0f1d24">
 <link rel="icon" href="web/icon.svg">
+<link rel="preload" href="web/fonts/passion-one.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="web/base.css">
+<link rel="stylesheet" href="kwits.css">
 <script type="module" src="page.js"></script>
 </head>
 <body>
+<!-- What is on each counter. Drawn once, coloured by its stall. -->
+<svg width="0" height="0" class="defs" aria-hidden="true">
+  <symbol id="goods-bakery" viewBox="0 0 160 56">
+    <path d="M8 54h62l-5-16H13z" fill="#8a5a2b"/><path d="M8 54h62l-2-6H10z" fill="#6d441d"/>
+    <g fill="#e5a955"><ellipse cx="22" cy="36" rx="10" ry="7"/><ellipse cx="39" cy="34" rx="10" ry="7"/><ellipse cx="56" cy="36" rx="10" ry="7"/><ellipse cx="31" cy="25" rx="10" ry="7"/><ellipse cx="48" cy="25" rx="10" ry="7"/></g>
+    <g fill="#f7cf87"><ellipse cx="20" cy="33.500" rx="6" ry="2.600"/><ellipse cx="37" cy="31.500" rx="6" ry="2.600"/><ellipse cx="54" cy="33.500" rx="6" ry="2.600"/><ellipse cx="29" cy="22.500" rx="6" ry="2.600"/><ellipse cx="46" cy="22.500" rx="6" ry="2.600"/></g>
+    <path d="M88 54h60v-7H88z" fill="#c9d3d2"/><path d="M94 47c0-15 10-22 24-22s24 7 24 22z" fill="#d98f3d"/><path d="M100 40c3-7 9-10 17-10M112 45c2-8 8-12 16-12" fill="none" stroke="#f7cf87" stroke-width="2.500" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="goods-print" viewBox="0 0 160 56">
+    <g transform="rotate(-4 34 40)"><path d="M10 54V22h44v32z" fill="#f3f0e6"/><path d="M15 28h24v5H15zM15 37h34v2.500H15zM15 42h34v2.500H15zM15 47h22v2.500H15z" fill="#51707a"/></g>
+    <g><ellipse cx="80" cy="18" rx="8" ry="4" fill="#f3f0e6"/><path d="M72 18v36h16V18" fill="#d8d3c2"/><path d="M72 26h16v10H72z" fill="var(--stall)"/><ellipse cx="80" cy="18" rx="3" ry="1.500" fill="#51707a"/></g>
+    <g><ellipse cx="100" cy="24" rx="8" ry="4" fill="#fff8e2"/><path d="M92 24v30h16V24" fill="#e6dfc6"/><path d="M92 34h16v7H92z" fill="#3b87a8"/><ellipse cx="100" cy="24" rx="3" ry="1.500" fill="#51707a"/></g>
+    <path d="M118 54V36l12-7h22v18l-10 7z" fill="#b98b57"/><path d="M118 36l12-7h22l-10 7z" fill="#d6ab76"/><path d="M142 36l10-7v18l-10 7z" fill="#94693a"/>
+  </symbol>
+  <symbol id="goods-repair" viewBox="0 0 160 56">
+    <circle cx="32" cy="32" r="22" fill="#1d2528"/><circle cx="32" cy="32" r="12.500" fill="#92a3a5"/><circle cx="32" cy="32" r="4" fill="#1d2528"/><g stroke="#46565a" stroke-width="2.500"><path d="M32 10v5M32 49v5M10 32h5M49 32h5M16.500 16.500l3.500 3.500M44 44l3.500 3.500M47.500 16.500L44 20M20 44l-3.500 3.500"/></g>
+    <path d="M70 54V34h46v20z" fill="var(--stall)"/><path d="M70 41h46v3H70z" fill="#0c171c" opacity=".45"/><path d="M84 34v-7h18v7h-4v-3H88v3z" fill="#c9d3d2"/>
+    <path d="M127 54l12-32a7 7 0 0 1 2-10l3 6 6-2-2-6a7 7 0 0 1-4 12l-11 32z" fill="#c9d3d2"/>
+  </symbol>
+  <symbol id="goods-tailor" viewBox="0 0 160 56">
+    <path d="M10 54h64v-6H10z" fill="#6d441d"/><path d="M16 48V22h34c8 0 13 3 13 9v17H52V35c0-2-1-3-3-3H31v16z" fill="#22343c"/><path d="M12 28h10v8H12z" fill="#c9d3d2"/><circle cx="66" cy="33" r="7" fill="none" stroke="#c9d3d2" stroke-width="3"/><path d="M23 40v9" stroke="#c9d3d2" stroke-width="2"/><path d="M34 22v-8h8v8z" fill="var(--stall)"/>
+    <path d="M92 54V46h56v8z" fill="var(--stall)"/><path d="M95 46v-8h50v8z" fill="#f0d48a"/><path d="M93 38v-8h54v8z" fill="#3b87a8"/><path d="M96 30v-7h48v7z" fill="#f3f0e6"/>
+  </symbol>
+  <symbol id="goods-electric" viewBox="0 0 160 56">
+    <g fill="none" stroke-width="5"><ellipse cx="34" cy="36" rx="22" ry="17" stroke="#1d2528"/><ellipse cx="34" cy="36" rx="14" ry="10" stroke="var(--stall)"/></g>
+    <path d="M70 54V20h30v34z" fill="#c9d3d2"/><path d="M75 26h20v11H75zM75 41h20v9H75z" fill="#51707a"/><path d="M78 29h5v5h-5zM87 29h5v5h-5zM78 43h5v5h-5zM87 43h5v5h-5z" fill="#0c171c"/>
+    <path d="M118 54v-9h18v9z" fill="#92a3a5"/><path d="M118 45c0-6-6-8-6-17a15 15 0 0 1 30 0c0 9-6 11-6 17z" fill="#ffe7a8"/><path d="M122 45l-2-13 7 5 7-5-2 13" fill="none" stroke="#c98a1d" stroke-width="1.800"/>
+  </symbol>
+  <symbol id="goods-shop" viewBox="0 0 160 56">
+    <path d="M12 54V30h40v24z" fill="#b98b57"/><path d="M12 38h40v4H12z" fill="#94693a"/><path d="M66 54V18h14v36zM84 54V24h14v30z" fill="var(--stall)"/><path d="M112 54V34h36v20z" fill="#c9d3d2"/>
+  </symbol>
+  <symbol id="keeper-1" viewBox="0 0 70 78"><path d="M8 78c0-22 9-32 27-32s27 10 27 32z" fill="#c4553f"/><path d="M22 78V56h26v22z" fill="#f3f0e6"/><path d="M29 50V38h12v12c0 4-12 4-12 0z" fill="#b97d55"/><path d="M21 25c0-12 6-18 14-18s14 6 14 18-6 19-14 19-14-7-14-19z" fill="#cd9067"/><path d="M19 27C16 10 24 2 35 2s19 8 16 25c-3-9-8-13-16-13s-13 4-16 13z" fill="#20262a"/><circle cx="35" cy="3" r="7" fill="#20262a"/></symbol>
+  <symbol id="keeper-2" viewBox="0 0 70 78"><path d="M7 78c0-22 10-32 28-32s28 10 28 32z" fill="#e4dcc6"/><path d="M29 50V38h12v12c-2 5-10 5-12 0z" fill="#9a6340"/><path d="M21 25c0-12 6-18 14-18s14 6 14 18-6 19-14 19-14-7-14-19z" fill="#b0764f"/><path d="M19 21C19 9 26 4 35 4s16 5 16 17l8 2v4H19z" fill="#27617a"/></symbol>
+  <symbol id="keeper-3" viewBox="0 0 70 78"><path d="M7 78c0-22 10-32 28-32s28 10 28 32z" fill="#33505a"/><path d="M27 47l8 9 8-9 5 2-8 29H30l-8-29z" fill="#4b717d"/><path d="M29 50V38h12v12c-2 5-10 5-12 0z" fill="#a56c46"/><path d="M21 25c0-12 6-18 14-18s14 6 14 18-6 19-14 19-14-7-14-19z" fill="#bb7f56"/><path d="M20 24c-1-13 5-20 15-20s16 7 15 20c-2-6-5-9-8-10-5 2-12 2-15 0-3 1-6 5-7 10z" fill="#191e21"/><path d="M27 37c5 4 11 4 16 0-1 7-4 9-8 9s-7-2-8-9z" fill="#191e21"/></symbol>
+  <symbol id="keeper-4" viewBox="0 0 70 78"><path d="M18 24C14 4 24 1 35 1s21 3 17 23c-1 9 3 18 4 26H14c1-8 5-17 4-26z" fill="#2a2320"/><path d="M8 78c0-21 9-30 27-30s27 9 27 30z" fill="#d9a441"/><path d="M29 51V38h12v13c-2 5-10 5-12 0z" fill="#b97d55"/><path d="M22 25c0-11 5-16 13-16s13 5 13 16-5 18-13 18-13-7-13-18z" fill="#d39a70"/><path d="M21 24c2-9 9-13 20-12 5 2 7 6 8 12 2-14-4-19-14-19s-16 6-14 19z" fill="#2a2320"/><path d="M24 57c7 6 15 6 22 0" fill="none" stroke="#f3f0e6" stroke-width="3"/></symbol>
+  <symbol id="keeper-5" viewBox="0 0 70 78"><path d="M7 78c0-22 10-32 28-32s28 10 28 32z" fill="#e08a2e"/><path d="M14 58h42v5H14z" fill="#f6efc9"/><path d="M29 50V38h12v12c-2 5-10 5-12 0z" fill="#8c5a3a"/><path d="M21 26c0-11 6-17 14-17s14 6 14 17-6 18-14 18-14-7-14-18z" fill="#a46c47"/><path d="M17 23C17 9 25 3 35 3s18 6 18 20l4 1v4H13v-4z" fill="#f2c230"/><path d="M32 3h6v19h-6z" fill="#dba81c"/></symbol>
+</svg>
+
+<header class="street-top">
+  <p class="wordmark"><a href="./">Kwits</a></p>
+  <p class="sample-note" id="sample-note" hidden>A made-up street. Every shop and debt here is a sample.</p>
+</header>
+
 <main>
-<h1>Kwits</h1>
-<button id="find" type="button">Find a way out</button>
-<div id="talk"></div>
-<div id="key"></div>
-<pre id="state"></pre>
+<section class="market" aria-labelledby="headline">
+  <svg class="backdrop" viewBox="0 0 1600 760" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <defs>
+      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0f1d24"/><stop offset=".55" stop-color="#17323a"/><stop offset="1" stop-color="#3a4a40"/></linearGradient>
+      <linearGradient id="road" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c2b2e"/><stop offset="1" stop-color="#0f1d24"/></linearGradient>
+    </defs>
+    <rect width="1600" height="640" fill="url(#sky)"/>
+    <path fill="#132930" d="M0 640V410h70v-46h104v46h52v-92h122v60h64v70h84v-38h70v-88h96v-34h70v34h60v88h84v44h94v-72h122v-40h88v112h72v-62h108v98h66v-52h112v-38h62v320z"/>
+    <path fill="#0f2229" d="M0 640V486h118v-34h98v34h132v44h104v-60h134v60h160v-36h118v36h142v-54h126v54h150v-42h134v42h184v110z"/>
+    <g fill="#f4c56a" opacity=".55"><path d="M96 388h12v16H96zM124 388h12v16h-12zM262 344h12v18h-12zM290 344h12v18h-12zM290 382h12v18h-12zM590 352h12v16h-12zM618 352h12v16h-12zM1010 400h12v16h-12zM1046 352h12v16h-12zM1226 372h12v16h-12zM1492 420h12v16h-12zM1520 420h12v16h-12z"/></g>
+    <g stroke="#0d1c22" fill="none"><path stroke-width="9" d="M210 640V190M1380 640V200"/><path stroke-width="5" d="M160 222h100M172 246h76M1330 232h100M1342 256h76"/><path stroke="#142d34" stroke-width="2" d="M-10 200C70 238 130 236 172 222M246 222c300 96 760 100 1096 10M246 246c330 104 740 104 1108 10M250 226c280 124 800 120 1090 24M1420 232c70 26 130 24 190 4"/></g>
+    <rect y="634" width="1600" height="126" fill="url(#road)"/>
+    <path d="M0 634h1600" stroke="#4d625f" stroke-width="2"/>
+  </svg>
+
+  <div class="sky">
+  <div class="opening" id="opening">
+    <h1 id="headline">Everyone here is owed money. <span>Nobody has any.</span></h1>
+    <p id="lead">Their debts may go in a circle. If they do, all of them can be cancelled, and no money moves.</p>
+    <div class="row"><button type="button" id="find" class="big">Find a way out</button></div>
+  </div>
+  <article class="pad" id="pad" aria-labelledby="pad-title" tabindex="-1" hidden></article>
+  <p id="progress" role="status"></p>
+  </div>
+
+  <fieldset class="street" id="street"><legend>Whose stall do you mind?</legend></fieldset>
+  <div class="note-layer" aria-hidden="true"><div class="banknote" id="banknote" hidden><svg viewBox="0 0 96 46"><rect x="1.500" y="1.500" width="93" height="43" rx="4" fill="#ffe9a6" stroke="#c98a1d" stroke-width="3"/><rect x="8" y="8" width="80" height="30" rx="2" fill="none" stroke="#c98a1d" stroke-width="1.500"/><circle cx="48" cy="23" r="11" fill="#ffc65c"/><path d="M53 18.500a7 7 0 1 0 1.500 6" fill="none" stroke="#7a4d08" stroke-width="3" stroke-linecap="round"/><path d="M14 14h10M14 18h7M72 32h10M75 28h7" stroke="#c98a1d" stroke-width="2"/></svg></div></div>
+</section>
+
+<section class="work">
+  <section class="slip" aria-labelledby="slip-title">
+    <h2 id="slip-title">What your sealed slip says</h2>
+    <div id="slip"></div>
+  </section>
+  <section class="talk" aria-labelledby="talk-title">
+    <h2 id="talk-title">Talk to the go-between</h2>
+    <div id="talk"></div>
+    <p class="small" id="who-answers"></p>
+  </section>
+  <section class="own-key"><details id="own-ai" open><summary>Use your own AI key</summary><div id="key"></div></details></section>
+</section>
+
+<section class="facts" aria-labelledby="facts-title">
+  <h2 id="facts-title">Who sees what</h2>
+  <dl id="who-sees">
+    <div><dt>A stranger</dt><dd>Sees what a shop sells, and what it would take or give. Its debts are locked.</dd></div>
+    <div><dt>Your AI provider</dt><dd>Sees the same, and your own side of the result. Never another shop's debts.</dd></div>
+    <div><dt>The other owners</dt><dd>See only their own side: the shop before them and the shop after them.</dd></div>
+    <div class="limit"><dt>An owner who takes this page apart</dt><dd>Could work out who owes whom on their own street. So Kwits is for a group that already knows each other, such as the vendors of one market.</dd></div>
+    <div><dt>Us</dt><dd>Nothing. There is no database.</dd></div>
+  </dl>
+</section>
+
+<section class="stalls-own" aria-labelledby="own-title">
+  <h2 id="own-title">Each stall is its own website</h2>
+  <p>Every shop keeps its own notebook, on its own address, with its own agent. Kwits visits only after you say yes. Open one and ask it something.</p>
+  <ul id="links"></ul>
+</section>
+
+<section class="idea" aria-labelledby="idea-title">
+  <h2 id="idea-title">An old idea, with the gap closed</h2>
+  <p>Slovenia has cancelled company debts in circles since 1991. A <a href="https://www.mdpi.com/1911-8074/14/9/452" rel="noopener noreferrer" target="_blank">2021 study</a> found it clears debts worth 1% to 7.5% of the country's yearly output.</p>
+  <p>Among a few small shops, money debts alone rarely close a circle. In our simulation of 100 made-up shops, only 2% of debt could go. When each shop also took one kind of goods or work it needs, 13% could. With four kinds, 42%.</p>
+  <p class="small">Middle result of ten runs, circles of up to five shops, simple assumptions. It is not a promise.</p>
+</section>
 </main>
+
+<footer>
+  <p>Kwits never holds, moves or lends money, and never collects a debt. Invoices stay as they are, and trading goods can still be taxed. This is not legal or tax advice.</p>
+</footer>
 </body>
 </html>

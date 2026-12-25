@@ -3,7 +3,7 @@
 
 import { answer, debtsNow, ownSide, propose } from "./core/agreement.js";
 import { checkLeg, newNoteId, receiptFor, signOwnLegs } from "./core/receipt.js";
-import { importSigningKey } from "./core/slips.js";
+import { importSigningKey, openSlip } from "./core/slips.js";
 import { pesos } from "./core/money.js";
 import { wayOut } from "./core/way-out.js";
 
@@ -52,6 +52,23 @@ export class Table extends EventTarget {
   async bringOwnSlip() {
     this.slips[this.me] = await this.fetchSlip(this.stall(this.me));
     this.changed("slip");
+  }
+
+  /** What this owner's own slip says: totals and wishes, for their eyes only. */
+  async ownSlip(id = this.me) {
+    const stall = this.stall(id);
+    const slip = await openSlip(await this.fetchSlip(stall), { stall: id, publicKey: stall.publicKey, streetKey: this.street.streetKey });
+    const sum = (dir) => slip.debts.filter((debt) => debt.dir === dir).reduce((total, debt) => total + debt.centavos, 0);
+    return { owes: sum("owe"), owed: sum("owed"), debts: slip.debts.length, wants: slip.words.wants.map((want) => ({ ...want, cap: slip.caps[want.id] })), offers: slip.words.offers };
+  }
+
+  /** Without an AI: fetch the slips with plain code, and look for debts only. */
+  async lookWithoutAi() {
+    await Promise.all(this.street.stalls.map(async (stall) => {
+      try { this.slips[stall.id] = await this.fetchSlip(stall); } catch { /* it stays out, and the page says so */ }
+    }));
+    this.swaps = [];
+    await this.again();
   }
 
   /** Keep the sealed slips that came with the agents' private data. */

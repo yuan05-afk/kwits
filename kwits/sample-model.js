@@ -102,7 +102,7 @@ export function reply({ messages = [], tools = [] }) {
 
   function reader() {
     const drafted = result("website_draft_slip");
-    if (drafted) return { content: drafted.ok ? `${drafted.ready.debts} debts, ${drafted.ready.wants} wants and ${drafted.ready.offers} offers are ready to check. The sample script only spots simple lines, so check each one.` : drafted.reason };
+    if (drafted) return { content: drafted.ok ? `Rows ready to check: ${drafted.ready.debts + drafted.ready.wants + drafted.ready.offers}. The sample script only spots simple lines, so check each one.` : drafted.reason };
     const book = result("website_read_notebook");
     if (!book) return call("website_read_notebook");
     if (!book.ok) return { content: book.reason };
@@ -115,7 +115,7 @@ export function reply({ messages = [], tools = [] }) {
       if (/ibigay|bigay|can give|^kapalit/.test(low)) rows.offers.push({ line, note: text.replace(/^[^:]*:\s*/, "").slice(0, 120) });
       else if (/kailangan|need|gusto|gagawin|kukunin|hanggang/.test(low) || (/mga|max/.test(low) && !/tally/.test(low))) rows.wants.push({ line, note: text.replace(/^[^:]*:\s*/, "").slice(0, 120), limit: amount(text) });
       else if (/tally/.test(low)) {
-        const first = text.replace(/^(dec \d+|-)\s*/i, "").split(/ - |:| {2,}/)[0].trim();
+        const first = text.replace(/^(dec \d+|-)\s*/i, "").split(/ - |:| {2,}|,|\(| \d/)[0].trim();
         rows.debts.push({ line, dir: /utang ko|di ko pa/.test(low) ? "owe" : "owed", who: (/^(overalls|seat)/i.test(first) ? heading : first).slice(0, 60), amount: amount(text) });
       }
     }

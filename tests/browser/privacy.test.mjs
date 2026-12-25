@@ -51,7 +51,7 @@ test("KNOWN LIMIT: someone who holds the street's key can work out who owes whom
   const slips = [];
   for (const id of ids) slips.push(await openSlip(await (await fetch(`${street.sites[id]}/slip.json`)).json(), { stall: id, publicKey: keys.stalls[id].publicKey, streetKey: keys.streetKey }));
   const { debts } = matchSlips(slips);
-  assert.equal(debts.length, 5);
+  assert.equal(debts.length, 6);
   assert.ok(debts.some((debt) => debt.from === "tonio_print" && debt.to === "reys_talyer" && debt.centavos === 1030000));
 });
 

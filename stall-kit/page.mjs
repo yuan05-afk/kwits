@@ -27,19 +27,19 @@ ${shop.sample ? '<p class="sample-note">A made-up shop. Its goods, notebook and 
     <h2 id="goods-title">On the counter</h2>
     <ul>${shop.sells.map((item) => `<li>${safe(item)}</li>`).join("")}</ul>
     <p>Open ${safe(shop.hours)}.</p>
+    <details class="settings" open><summary>Use your own AI key</summary><div id="key"></div></details>
   </section>
   <section class="talk" aria-labelledby="talk-title">
     <h2 id="talk-title">Ask the counter</h2>
     <div id="counter"></div>
     <p id="who-answers" class="small"></p>
-    <details class="settings" open><summary>Use your own AI key</summary><div id="key"></div></details>
   </section>
   <section class="notebook" aria-labelledby="notebook-title">
     <h2 id="notebook-title">The owner's notebook</h2>
     <p>Notes stay in this page. The AI reads them on your key, you check every row, then this page seals them.</p>
     <label for="notes">Notes, one debt or wish on each line</label>
     <textarea id="notes" rows="9" spellcheck="false"></textarea>
-    <button type="button" id="read">Read my notebook</button>
+    <div class="row"><button type="button" id="read">Read my notebook</button><p id="reading" role="status"></p></div>
     <form id="seal" hidden>
       <div id="draft"></div>
       <details><summary>Stall key file</summary>

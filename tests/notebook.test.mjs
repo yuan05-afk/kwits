@@ -41,6 +41,6 @@ test("every sample shop's confirmed slip is really written in its notebook", () 
     }
     for (const want of owner.wants) assert.ok(amountsOn(notes).includes(want.cap), `${id}: ${want.note}`);
   }
-  assert.equal(sides.size, 5, "five debts on the sample street");
+  assert.equal(sides.size, 6, "six debts on the sample street");
   for (const pair of sides.values()) assert.equal(new Set(pair.map((side) => side.replace(/\D/g, ""))).size, 1);
 });

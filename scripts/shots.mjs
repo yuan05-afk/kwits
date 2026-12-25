@@ -1,0 +1,33 @@
+#!/usr/bin/env node
+// Takes pictures of every state, for checking by eye.  node scripts/shots.mjs <folder> [width] [height]
+import { chromium } from "playwright-core";
+import { serveStreet } from "./serve.mjs";
+const [out, width = "1440", height = "900"] = process.argv.slice(2);
+const street = await serveStreet();
+const browser = await chromium.launch({ channel: "chrome" });
+const page = await browser.newPage({ viewport: { width: Number(width), height: Number(height) } });
+page.on("console", (m) => { if (["error", "warning"].includes(m.type())) console.log(m.type(), m.text().slice(0, 300)); });
+page.on("pageerror", (e) => console.log("pageerror", e.stack));
+const shot = async (name, fullPage = false) => { await page.waitForTimeout(500); await page.screenshot({ path: `${out}/${width}-${name}.png`, fullPage }); };
+await page.goto(street.sites.kwits);
+await page.waitForFunction(() => window.__kwits?.ready);
+await shot("1-start", true);
+await page.getByRole("button", { name: "Find a way out" }).click();
+await page.getByRole("button", { name: /Ask all four/ }).waitFor();
+await shot("2-ask");
+await page.getByRole("button", { name: /Ask all four/ }).click();
+await page.getByRole("button", { name: "Yes, cancel it" }).waitFor({ timeout: 60000 });
+await shot("3-deal");
+await page.getByRole("button", { name: "Yes, cancel it" }).click();
+await page.getByRole("button", { name: "Let the others say yes" }).click();
+await page.waitForTimeout(1900);
+await shot("4-flying");
+await page.getByRole("button", { name: "Show the whole circle" }).waitFor({ timeout: 20000 });
+await page.waitForTimeout(1500);
+await shot("5-settled");
+await page.getByRole("button", { name: "Show the whole circle" }).click();
+await shot("6-ring");
+await page.goto(street.sites.nenas_panaderya); await page.waitForTimeout(1200);
+await page.getByRole("button", { name: "Read my notebook" }).click(); await page.waitForTimeout(2000);
+await shot("7-stall", true);
+await browser.close(); await street.stop();
