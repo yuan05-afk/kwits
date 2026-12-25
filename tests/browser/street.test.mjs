@@ -321,6 +321,13 @@ test("the labels of the whole circle never cover each other", () => onStreet({},
         if (one.box.left < 0 || one.box.right > document.documentElement.clientWidth) clashes.push(`${one.text} is cut off`);
         for (const two of boxes.slice(index + 1)) if (one.box.left < two.box.right && two.box.left < one.box.right && one.box.top < two.box.bottom && two.box.top < one.box.bottom) clashes.push(`${one.text} on ${two.text}`);
       });
+      const goods = boxes.find(({ text }) => text === "goods instead").box;
+      for (const stall of document.querySelectorAll(".stall")) {
+        const words = document.createRange();
+        words.selectNodeContents(stall.querySelector(".name"));
+        const sign = words.getBoundingClientRect();
+        if (goods.left < sign.right && sign.left < goods.right && goods.top < sign.bottom && sign.top < goods.bottom) clashes.push(`goods instead on the sign ${stall.querySelector(".name").textContent}`);
+      }
       return { count: boxes.length, clashes };
     });
     assert.equal(count, 5);

@@ -109,10 +109,11 @@ export class StreetView {
     this.root.querySelector(".ring")?.remove();
     this.redraw = legs ? () => this.ring(legs) : null;
     if (!legs) return;
-    const base = this.root.getBoundingClientRect();
-    const point = (id, side) => { const box = this.nodes.get(id).node.querySelector(".art").getBoundingClientRect(); return { x: box.left - base.left + box.width * (side ? 0.5 + side * 0.16 : 0.5), y: box.top - base.top + (side ? box.height * 0.78 : box.height * 0.07) }; };
     const marker = s("marker", { id: "tip", viewBox: "0 0 10 10", refX: "8", refY: "5", markerWidth: "5", markerHeight: "5", orient: "auto-start-reverse" }, s("path", { d: "M0 0L10 5L0 10z", fill: "#ffc65c", stroke: "none" }));
     const ring = s("svg", { class: "ring", role: "img", "aria-label": legs.map((leg) => leg.label).join(". ") }, s("defs", {}, marker));
+    this.root.append(ring);
+    const base = ring.getBoundingClientRect(); // not the street's own box: the browser starts the drawing below the legend
+    const point = (id, side) => { const box = this.nodes.get(id).node.querySelector(".art").getBoundingClientRect(); return { x: box.left - base.left + box.width * (side ? 0.5 + side * 0.16 : 0.5), y: box.top - base.top + (side ? box.height * 0.94 : box.height * 0.07) }; };
     for (const leg of legs) {
       const right = this.nodes.get(leg.from).node.getBoundingClientRect().left < this.nodes.get(leg.to).node.getBoundingClientRect().left;
       // Goods go over the roofs, debts along the counters.
@@ -126,6 +127,5 @@ export class StreetView {
       text.textContent = leg.short;
       ring.append(text);
     }
-    this.root.append(ring);
   }
 }
