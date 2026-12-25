@@ -1,0 +1,29 @@
+{
+  "debts": [
+    {
+      "dir": "owed",
+      "centavos": 1400000,
+      "tally": "23QRD-H2XP2-FF1DC-S398A",
+      "who": "Luz Tailoring",
+      "what": "shop rewiring"
+    }
+  ],
+  "wants": [
+    {
+      "id": "w1",
+      "note": "Breakfast and merienda for a crew of six, weekdays",
+      "cap": 1500000
+    },
+    {
+      "id": "w2",
+      "note": "A tarpaulin or stickers for the service van",
+      "cap": 400000
+    }
+  ],
+  "offers": [
+    {
+      "id": "o1",
+      "note": "Lights, outlets and wiring repaired"
+    }
+  ]
+}

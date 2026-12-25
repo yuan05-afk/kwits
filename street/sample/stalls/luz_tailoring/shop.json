@@ -1,0 +1,14 @@
+{
+  "id": "luz_tailoring",
+  "sample": true,
+  "name": "Luz Tailoring",
+  "trade": "Tailor",
+  "line": "Uniforms, hems and anything that needs a zipper.",
+  "hours": "9:00 am to 7:00 pm, closed Tuesdays",
+  "sells": [
+    "Hem, 60 pesos",
+    "Zipper repair, 120 pesos",
+    "Polo with logo, 650 pesos"
+  ],
+  "color": "#c66bd0"
+}

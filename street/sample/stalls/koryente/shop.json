@@ -1,0 +1,14 @@
+{
+  "id": "koryente",
+  "sample": true,
+  "name": "Koryente Electrical",
+  "trade": "Electrician",
+  "line": "Wiring, lights and outlets for shops and homes.",
+  "hours": "8:00 am to 5:00 pm, Monday to Saturday",
+  "sells": [
+    "Outlet repair, 350 pesos",
+    "Light fitting, 300 pesos",
+    "Shop rewiring, price after a visit"
+  ],
+  "color": "#5cc489"
+}

@@ -1,0 +1,38 @@
+{
+  "debts": [
+    {
+      "dir": "owed",
+      "centavos": 680000,
+      "tally": "B5XHX-EAKEA-ZJHZZ-AKS9W",
+      "who": "Rey's Talyer",
+      "what": "eight overalls"
+    },
+    {
+      "dir": "owed",
+      "centavos": 450000,
+      "tally": "HQ9ED-C0M3D-635K0-GZG7Q",
+      "who": "Rey's Talyer",
+      "what": "jeep seat covers"
+    },
+    {
+      "dir": "owe",
+      "centavos": 1400000,
+      "tally": "23QRD-H2XP2-FF1DC-S398A",
+      "who": "Koryente Electrical",
+      "what": "shop rewiring"
+    }
+  ],
+  "wants": [
+    {
+      "id": "w1",
+      "note": "A sign for the front of the shop",
+      "cap": 250000
+    }
+  ],
+  "offers": [
+    {
+      "id": "o1",
+      "note": "Uniforms, polo shirts with a logo, clothes repaired"
+    }
+  ]
+}

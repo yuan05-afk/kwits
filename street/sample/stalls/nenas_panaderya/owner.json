@@ -1,0 +1,24 @@
+{
+  "debts": [
+    {
+      "dir": "owe",
+      "centavos": 1250000,
+      "tally": "9ASZX-G1QJ3-9WH5R-W7GDX",
+      "who": "Tonio Print & Tarp",
+      "what": "boxes and new menus"
+    }
+  ],
+  "wants": [
+    {
+      "id": "w1",
+      "note": "Kitchen lights and two broken outlets repaired",
+      "cap": 500000
+    }
+  ],
+  "offers": [
+    {
+      "id": "o1",
+      "note": "Pandesal and merienda trays, delivered before 6 am"
+    }
+  ]
+}

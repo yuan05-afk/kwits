@@ -1,0 +1,38 @@
+{
+  "debts": [
+    {
+      "dir": "owed",
+      "centavos": 1030000,
+      "tally": "SCMDK-5R69H-B1GMY-EZWWN",
+      "who": "Tonio Print & Tarp",
+      "what": "van clutch repair"
+    },
+    {
+      "dir": "owe",
+      "centavos": 680000,
+      "tally": "B5XHX-EAKEA-ZJHZZ-AKS9W",
+      "who": "Luz Tailoring",
+      "what": "eight overalls"
+    },
+    {
+      "dir": "owe",
+      "centavos": 450000,
+      "tally": "HQ9ED-C0M3D-635K0-GZG7Q",
+      "who": "Luz Tailoring",
+      "what": "jeep seat covers"
+    }
+  ],
+  "wants": [
+    {
+      "id": "w1",
+      "note": "Food for the mechanics on Saturdays",
+      "cap": 200000
+    }
+  ],
+  "offers": [
+    {
+      "id": "o1",
+      "note": "Tune-ups, brake work and van checks"
+    }
+  ]
+}

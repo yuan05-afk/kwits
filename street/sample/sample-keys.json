@@ -1,0 +1,81 @@
+{
+  "note": "SAMPLE ONLY. These keys belong to a made-up street and protect nothing.",
+  "streetKey": "4JB44XQNADY5GT7Z21TCCTE5ZC",
+  "stalls": {
+    "nenas_panaderya": {
+      "privateKey": {
+        "kty": "EC",
+        "crv": "P-256",
+        "x": "3pLDW8QhAK3Rv7FKc_n3z5QC9ooF74ghXS6SyZdMOJE",
+        "y": "jBNwiPNug1fElICr8AyK4zwmsn-HdDw5Zm2wRpyFvrU",
+        "d": "-xQmx9suvtc6wjTDuFvhIa5zuZybSOraoneLdRl8Y-w"
+      },
+      "publicKey": {
+        "kty": "EC",
+        "crv": "P-256",
+        "x": "3pLDW8QhAK3Rv7FKc_n3z5QC9ooF74ghXS6SyZdMOJE",
+        "y": "jBNwiPNug1fElICr8AyK4zwmsn-HdDw5Zm2wRpyFvrU"
+      }
+    },
+    "tonio_print": {
+      "privateKey": {
+        "kty": "EC",
+        "crv": "P-256",
+        "x": "DOAkpWjUVMJOmLzy1XBxKlyWq-GMnpc7Kgs4Mq_QGj0",
+        "y": "4loLWLByAdfzApcpYRVdRBLHdPK_cQ4PKVGPBOh3bfc",
+        "d": "pp0vEq-hXa2cMm1oJG3ZMxRnP_Sxr0eNNMpyKujbqfc"
+      },
+      "publicKey": {
+        "kty": "EC",
+        "crv": "P-256",
+        "x": "DOAkpWjUVMJOmLzy1XBxKlyWq-GMnpc7Kgs4Mq_QGj0",
+        "y": "4loLWLByAdfzApcpYRVdRBLHdPK_cQ4PKVGPBOh3bfc"
+      }
+    },
+    "reys_talyer": {
+      "privateKey": {
+        "kty": "EC",
+        "crv": "P-256",
+        "x": "6PVcFizhcnpxf2ctPUm0XFrkTjKWAcWlCfrTP-ErG2A",
+        "y": "n8GqeaYC7CazL5Ex74MBCjK1P7K8DHYxmzDp_VDkJfg",
+        "d": "qabggARyMjCSVCNaAxLs1WdGgQQahXrVeWLhqUOePOA"
+      },
+      "publicKey": {
+        "kty": "EC",
+        "crv": "P-256",
+        "x": "6PVcFizhcnpxf2ctPUm0XFrkTjKWAcWlCfrTP-ErG2A",
+        "y": "n8GqeaYC7CazL5Ex74MBCjK1P7K8DHYxmzDp_VDkJfg"
+      }
+    },
+    "luz_tailoring": {
+      "privateKey": {
+        "kty": "EC",
+        "crv": "P-256",
+        "x": "R885n-pSAXkDbB_-Df9hlr-cRaN9jz_VBNj87wX3tBg",
+        "y": "Sy8Z9LsDlSqUQtmjTwmZRaUTvnMLdPf2SY2LGleia1Q",
+        "d": "oyAWphvj6xXHLSG_JKwccrJcmPjpvZ7cAVGjI_cxenA"
+      },
+      "publicKey": {
+        "kty": "EC",
+        "crv": "P-256",
+        "x": "R885n-pSAXkDbB_-Df9hlr-cRaN9jz_VBNj87wX3tBg",
+        "y": "Sy8Z9LsDlSqUQtmjTwmZRaUTvnMLdPf2SY2LGleia1Q"
+      }
+    },
+    "koryente": {
+      "privateKey": {
+        "kty": "EC",
+        "crv": "P-256",
+        "x": "7gysyUIY0gy-vt91KQSRf9rlmnp2I_8lQ__YZW3z7fo",
+        "y": "eiDUN-KVSpw7urUFSvDuA-JDlFsNqrSsroYorlY3MiQ",
+        "d": "PiD5L4b1RSlkp2ROQOL1xAgie10RIaZgmQtNQng7i00"
+      },
+      "publicKey": {
+        "kty": "EC",
+        "crv": "P-256",
+        "x": "7gysyUIY0gy-vt91KQSRf9rlmnp2I_8lQ__YZW3z7fo",
+        "y": "eiDUN-KVSpw7urUFSvDuA-JDlFsNqrSsroYorlY3MiQ"
+      }
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "id": "reys_talyer",
+  "sample": true,
+  "name": "Rey's Talyer",
+  "trade": "Motor repair",
+  "line": "Brakes, clutches and engines that will not start.",
+  "hours": "7:00 am to 6:00 pm, every day",
+  "sells": [
+    "Brake check, 250 pesos",
+    "Oil change, 600 pesos with oil",
+    "Clutch repair, price after checking"
+  ],
+  "color": "#4aa3df"
+}

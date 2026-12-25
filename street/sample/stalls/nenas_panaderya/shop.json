@@ -1,0 +1,14 @@
+{
+  "id": "nenas_panaderya",
+  "sample": true,
+  "name": "Nena's Panaderya",
+  "trade": "Bakery",
+  "line": "Pandesal from 4 in the morning, merienda until it runs out.",
+  "hours": "4:00 am to 7:00 pm, closed Sundays",
+  "sells": [
+    "Pandesal, 4 pesos each",
+    "Ensaymada, 40 pesos each",
+    "Merienda tray for ten, 450 pesos"
+  ],
+  "color": "#f2a33a"
+}

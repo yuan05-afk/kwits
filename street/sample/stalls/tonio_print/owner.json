@@ -1,0 +1,31 @@
+{
+  "debts": [
+    {
+      "dir": "owed",
+      "centavos": 1250000,
+      "tally": "9ASZX-G1QJ3-9WH5R-W7GDX",
+      "who": "Nena's Panaderya",
+      "what": "boxes and new menus"
+    },
+    {
+      "dir": "owe",
+      "centavos": 1030000,
+      "tally": "SCMDK-5R69H-B1GMY-EZWWN",
+      "who": "Rey's Talyer",
+      "what": "van clutch repair"
+    }
+  ],
+  "wants": [
+    {
+      "id": "w1",
+      "note": "Four polo shirts with our logo",
+      "cap": 300000
+    }
+  ],
+  "offers": [
+    {
+      "id": "o1",
+      "note": "Tarpaulins, menus and calling cards printed"
+    }
+  ]
+}

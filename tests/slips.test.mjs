@@ -68,3 +68,12 @@ test("short or guessable tallies are refused", async () => {
   for (const weak of ["", "INV-0042", "12500", null]) await assert.rejects(sealedCode(streetKey, weak), /at least 16/);
   await assert.rejects(sealedCode("password", t1), /not a street key/);
 });
+
+test("a refused swap or shop is left out, and a typed want counts with its own limit", async () => {
+  const id = "wirer/w1>baker/o1";
+  assert.equal((await find({ not: { shops: [], swaps: [id] } })).circle, null);
+  for (const shop of ["baker", "printer", "wirer"]) assert.equal((await find({ not: { shops: [shop], swaps: [] } })).circle, null);
+  const typed = { wirer: [{ id: "w9", note: "a birthday cake", cap: 300_00 }] };
+  const { circle } = await find({ typed, swaps: [{ ...swap, want: "w9" }], not: { shops: [], swaps: [id] } });
+  assert.equal(circle.centavos, 300_00);
+});

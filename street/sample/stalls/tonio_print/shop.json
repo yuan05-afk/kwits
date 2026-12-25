@@ -1,0 +1,14 @@
+{
+  "id": "tonio_print",
+  "sample": true,
+  "name": "Tonio Print & Tarp",
+  "trade": "Print shop",
+  "line": "Menus, boxes and tarpaulins, ready the next day.",
+  "hours": "8:00 am to 6:00 pm, Monday to Saturday",
+  "sells": [
+    "Tarpaulin, 25 pesos per square foot",
+    "Menu cards, 35 pesos each",
+    "Printed boxes, from 12 pesos each"
+  ],
+  "color": "#e5484d"
+}

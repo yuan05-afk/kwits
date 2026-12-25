@@ -1,0 +1,16 @@
+{
+  "id": "sample_street",
+  "name": "Sample Street",
+  "sample": true,
+  "stalls": ["nenas_panaderya", "tonio_print", "reys_talyer", "luz_tailoring", "koryente"],
+  "origins": {
+    "local": {
+      "kwits": "http://127.0.0.1:4100",
+      "nenas_panaderya": "http://localhost:4101",
+      "tonio_print": "http://localhost:4102",
+      "reys_talyer": "http://localhost:4103",
+      "luz_tailoring": "http://localhost:4104",
+      "koryente": "http://localhost:4105"
+    }
+  }
+}

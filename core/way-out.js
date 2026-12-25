@@ -12,14 +12,20 @@ import { openSlip } from "./slips.js";
  * @param {{id, name, publicKey}[]} input.stalls the street's own list
  * @param {string} input.streetKey
  * @param {Record<string, number>} [input.limits] lower limits an owner typed, by "stall/want"
+ * @param {Record<string, {id, note, cap}[]>} [input.typed] wants an owner typed just now
+ * @param {{shops: string[], swaps: string[]}} [input.not] shops and swaps an owner said no to
  */
-export async function wayOut({ slips, swaps = [], stalls, streetKey, limits = {} }) {
+export async function wayOut({ slips, swaps = [], stalls, streetKey, limits = {}, typed = {}, not = { shops: [], swaps: [] } }) {
   const opened = [];
   const leftOut = [];
   for (const { id, publicKey } of stalls) {
     if (!slips[id]) continue;
     try {
-      opened.push(await openSlip(slips[id], { stall: id, publicKey, streetKey }));
+      const slip = await openSlip(slips[id], { stall: id, publicKey, streetKey });
+      const extra = Object.hasOwn(typed, id) ? typed[id] : [];
+      slip.words = { ...slip.words, wants: [...slip.words.wants, ...extra.map(({ id: want, note }) => ({ id: want, note }))] };
+      slip.caps = { ...slip.caps, ...Object.fromEntries(extra.map(({ id: want, cap }) => [want, cap])) };
+      opened.push(slip);
     } catch (error) {
       leftOut.push({ stall: id, reason: error.message });
     }
@@ -41,9 +47,14 @@ export async function wayOut({ slips, swaps = [], stalls, streetKey, limits = {}
       continue;
     }
     const own = Object.hasOwn(taker.caps, want.id) ? taker.caps[want.id] : 0;
-    const typed = limits[`${swap.taker}/${swap.want}`];
-    good.push({ id, ...swap, wantNote: want.note, offerNote: offer.note, cap: typed === undefined ? own : Math.min(own, typed) });
+    const lower = limits[`${swap.taker}/${swap.want}`];
+    good.push({ id, taker: swap.taker, want: want.id, giver: swap.giver, offer: offer.id, wantNote: want.note, offerNote: offer.note, cap: lower === undefined ? own : Math.min(own, lower) });
   }
   const { debts, unmatched, disputed } = matchSlips(opened);
-  return { opened: opened.map((slip) => slip.stall), leftOut, debts, unmatched, disputed, swaps: good, refused, circle: findCircle({ debts, swaps: good }) };
+  const open = (...shops) => shops.every((shop) => !not.shops.includes(shop));
+  const circle = findCircle({
+    debts: debts.filter((debt) => open(debt.from, debt.to)),
+    swaps: good.filter((swap) => open(swap.taker, swap.giver) && !not.swaps.includes(swap.id)),
+  });
+  return { opened: opened.map((slip) => slip.stall), leftOut, debts, unmatched, disputed, swaps: good, refused, circle };
 }
