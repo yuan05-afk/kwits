@@ -304,3 +304,26 @@ test("a new Stall Kit shop, with no sample script, passes the official checker",
     assert.match(text, /Result: PASS/);
   } finally { server.closeAllConnections(); server.close(); rmSync(out, { recursive: true, force: true }); }
 });
+
+test("the labels of the whole circle never cover each other", () => onStreet({}, async (page, street) => {
+  await findWayOut(page, street);
+  await press(page, "Yes, cancel it");
+  await press(page, "Let the others say yes");
+  await padSays(page, /debt gone/);
+  await press(page, "Show the whole circle");
+  for (const width of [320, 390, 768, 1280, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.waitForTimeout(500);
+    const { count, clashes } = await page.evaluate(() => {
+      const boxes = [...document.querySelectorAll(".ring text")].map((node) => ({ text: node.textContent, box: node.getBoundingClientRect() }));
+      const clashes = [];
+      boxes.forEach((one, index) => {
+        if (one.box.left < 0 || one.box.right > document.documentElement.clientWidth) clashes.push(`${one.text} is cut off`);
+        for (const two of boxes.slice(index + 1)) if (one.box.left < two.box.right && two.box.left < one.box.right && one.box.top < two.box.bottom && two.box.top < one.box.bottom) clashes.push(`${one.text} on ${two.text}`);
+      });
+      return { count: boxes.length, clashes };
+    });
+    assert.equal(count, 5);
+    assert.deepEqual(clashes, [], `at ${width}`);
+  }
+}));

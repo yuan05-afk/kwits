@@ -183,7 +183,7 @@ function ringButton(circle) {
     if (on) showStreet();
     view.ring(on ? legs : null);
     toggle.setAttribute("aria-pressed", String(on));
-    progress(on ? "The whole circle, shown on the sample street only. Real owners never see this." : "");
+    progress(on ? "The whole circle, shown on the sample street only. On a real street, this page shows each owner only their own side." : "");
   } }, "Show the whole circle");
   return toggle;
 }

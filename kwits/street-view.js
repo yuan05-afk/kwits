@@ -120,7 +120,9 @@ export class StreetView {
       const b = point(leg.to, leg.swap ? 0 : right ? -1 : 1);
       const lift = leg.swap ? 44 : 26 + Math.abs(b.x - a.x) / 6;
       ring.append(s("path", { d: `M${a.x} ${a.y} C${a.x} ${a.y - lift} ${b.x} ${b.y - lift} ${b.x} ${b.y}`, "marker-end": "url(#tip)", ...(leg.swap ? { class: "swap" } : {}) }));
-      const text = s("text", { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 - lift * 0.75 - 8 });
+      // On a phone the stalls stand in two rows. The goods label then goes over the roof it points to, clear of the amounts.
+      const twoRows = leg.swap && Math.abs(a.y - b.y) > 60;
+      const text = s("text", twoRows ? { x: b.x, y: b.y - 12 } : { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 - lift * 0.75 - 8 });
       text.textContent = leg.short;
       ring.append(text);
     }
