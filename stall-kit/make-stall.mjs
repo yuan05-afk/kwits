@@ -12,7 +12,6 @@ import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { newStallKeys, newStreetKey } from "../core/slips.js";
-import { pictureFor } from "../web/trades.js";
 import { stallManifest, stallNetwork } from "./network.mjs";
 import { stallPage } from "./page.mjs";
 
@@ -28,17 +27,16 @@ export function checkShop(shop) {
   if (!/^[a-z][a-z0-9_]{2,40}$/.test(shop.id || "")) problems.push('"id" must be 3 to 41 small letters, digits or _, starting with a letter.');
   text("name", 60); text("trade", 40); text("line", 140); text("hours", 80);
   if (!Array.isArray(shop.sells) || !shop.sells.length || shop.sells.length > 30 || shop.sells.some((item) => typeof item !== "string" || item.length > 120)) problems.push('"sells" must be a list of 1 to 30 short lines.');
-  if (shop.color && !/^#[0-9a-f]{6}$/i.test(shop.color)) problems.push('"color" must look like #f2a33a.');
   if (problems.length) throw new Error(`shop.json needs fixing:\n- ${problems.join("\n- ")}`);
   return shop;
 }
 
-/** Copy the kit's runtime and compile the network. A site gets only the pictures it shows. */
-export function finishSite(out, { manifest, network, name, pictures }) {
+/** Copy the kit's runtime and compile the network. */
+export function finishSite(out, { manifest, network, name }) {
   if (!existsSync(SKILL)) throw new Error("The agentic-web kit is missing. Run: npm run setup");
   cpSync(join(SKILL, "runtime"), join(out, "runtime"), { recursive: true });
   cpSync(join(ROOT, "core"), join(out, "core"), { recursive: true });
-  cpSync(join(ROOT, "web"), join(out, "web"), { recursive: true, filter: (path) => !/\.webp$/.test(path) || pictures.some((picture) => basename(path).startsWith(picture)) });
+  cpSync(join(ROOT, "web"), join(out, "web"), { recursive: true });
   writeFileSync(join(out, "agent-manifest.json"), json(manifest));
   writeFileSync(join(out, "links.json"), json({ version: 1, networks: { [name]: {} } }));
   writeFileSync(join(out, `${name}.hocon`), json(network));
@@ -55,13 +53,12 @@ export function makeStall(shopInput, { out, kwits, sampleRouter = "", slip = nul
   writeFileSync(join(out, "stall-config.js"), `export const SHOP_ID = ${JSON.stringify(shop.id)};\nexport const CALLERS = ${JSON.stringify([new URL(kwits).origin])};\nexport const SAMPLE = ${Boolean(sample)};\n`);
   writeFileSync(join(out, "shop.json"), json(shop));
   writeFileSync(join(out, "index.html"), stallPage(shop, { kwits }));
-  writeFileSync(join(out, "color.css"), `:root { --stall: ${shop.color || "#f2a33a"}; }\n`);
   if (slip) writeFileSync(join(out, "slip.json"), json(slip));
   if (sample) {
     writeFileSync(join(out, "sample-notebook.txt"), sample.notebook);
     writeFileSync(join(out, "sample-keys.json"), json(sample.keys));
   }
-  return finishSite(out, { manifest: stallManifest(shop, { sampleRouter }), network: stallNetwork(shop), name: shop.id, pictures: [`${pictureFor(shop.trade)}-front`, "awning-front"] });
+  return finishSite(out, { manifest: stallManifest(shop, { sampleRouter }), network: stallNetwork(shop), name: shop.id });
 }
 
 async function main(args) {

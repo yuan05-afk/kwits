@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How Kwits works</title>
+<meta name="description" content="The smallest debt in a circle sets the amount that can cancel. Goods or work can close a gap. Try it with three friends.">
+<meta name="theme-color" content="#f7f8f7">
+<link rel="icon" href="web/icon.svg">
+<link rel="preload" href="web/fonts/hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="web/base.css">
+<link rel="stylesheet" href="kwits.css">
+<script type="module" src="web/site.js"></script>
+<script type="module" src="how.js"></script>
+</head>
+<body>
+<a class="skip" href="#headline">Skip to the main part</a>
+<header class="bar">
+  <div class="inner">
+    <a class="brand" href="./"><svg viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="13" cy="21" r="4" fill="currentColor" stroke="var(--bg)" stroke-width="1.500"/></svg>Kwits</a>
+    <nav class="wide" aria-label="Main"><a href="how.html" aria-current="page">How it works</a><a href="privacy.html">Who sees what</a><a href="./#shops">The shops</a></nav>
+    
+    <details class="menu" id="menu"><summary>Menu</summary><nav aria-label="Main"><a href="how.html" aria-current="page">How it works</a><a href="privacy.html">Who sees what</a><a href="./#shops">The shops</a><a href="./#ai">Use your own AI</a></nav></details>
+  </div>
+</header>
+
+<main>
+<header class="page-head inner">
+  <h1 id="headline" tabindex="-1">The smallest debt sets the amount</h1>
+  <p class="lead">If everyone in a circle owes the next person, that much can come off every debt at once. Move the amounts and see.</p>
+</header>
+
+<section class="part first" aria-label="Try it with three friends">
+  <div class="inner split try-it">
+    <div id="amounts"></div>
+    <div class="try" id="try"></div>
+  </div>
+</section>
+
+<section class="part" aria-labelledby="run-title">
+  <div class="inner split">
+    <h2 id="run-title" data-reveal>From notebook to receipt</h2>
+    <ol class="lines steps-list" data-reveal>
+      <li><h3>Each owner seals a slip</h3><p>Their notes become a short list of debts, wishes and offers. The debts are locked.</p></li>
+      <li><h3>You let Kwits ask</h3><p>It contacts no shop before you say yes, not even your own.</p></li>
+      <li><h3>AI matches the wishes</h3><p>"The electrician would take breakfast for the crew" can close a gap that money cannot.</p></li>
+      <li><h3>Code finds the circle</h3><p>A debt counts only when both shops wrote it down.</p></li>
+      <li><h3>Every owner says yes</h3><p>Each gets a receipt signed by both shops in each debt.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="part" aria-labelledby="idea-title">
+  <div class="inner split">
+    <div class="words" data-reveal>
+      <h2 id="idea-title">An old idea, with the gap closed</h2>
+      <p class="lead">Slovenia has cancelled company debts in circles since 1991. A <a href="https://www.mdpi.com/1911-8074/14/9/452" rel="noopener noreferrer" target="_blank">2021 study</a> found it clears debts worth 1% to 7.5% of the country's yearly output.</p>
+      <p>Among a few small shops, money debts alone rarely close a circle. Goods and work can close the gap.</p>
+    </div>
+    <figure class="bars">
+      <figcaption>Debt that could go, in our simulation of 100 made-up shops</figcaption>
+      <dl>
+        <div data-share="2"><dt>Money debts only</dt><dd>2%</dd></div>
+        <div data-share="13"><dt>Plus 1 kind of goods or work</dt><dd>13%</dd></div>
+        <div data-share="25"><dt>Plus 2 kinds</dt><dd>25%</dd></div>
+        <div data-share="42"><dt>Plus 4 kinds</dt><dd>42%</dd></div>
+      </dl>
+      <p class="small">Middle result of ten runs, circles of up to five shops, simple assumptions. It is not a promise.</p>
+    </figure>
+  </div>
+</section>
+
+<section class="part next" aria-label="Try the street"><div class="inner"><a class="button big" href="./">Try it with five shops</a></div></section>
+</main>
+
+<footer class="night">
+  <div class="inner">
+    <h2><em>Kwits</em> is what Filipinos say when a debt is settled. We're even.</h2>
+    <div class="words">
+      <nav aria-label="More"><a href="how.html">How it works</a><a href="privacy.html">Who sees what</a><a href="https://github.com/yuan05-afk/kwits" rel="noopener noreferrer">Source code</a></nav>
+      <p class="small">Kwits never holds, moves or lends money, and never collects a debt. Invoices stay as they are, and trading goods can still be taxed. This is not legal or tax advice.</p>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

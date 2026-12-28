@@ -29,7 +29,7 @@ test("a shop folder becomes a site, and the private key stays out of it", () => 
 });
 
 test("bad shop details are explained, not built", () => {
-  for (const bad of [{ id: "Bad Id" }, { name: "" }, { sells: [] }, { sells: "Rice" }, { color: "red;}" }, { line: "x".repeat(141) }]) assert.throws(() => checkShop({ ...shop, ...bad }), /needs fixing/);
+  for (const bad of [{ id: "Bad Id" }, { name: "" }, { sells: [] }, { sells: "Rice" }, { line: "x".repeat(141) }]) assert.throws(() => checkShop({ ...shop, ...bad }), /needs fixing/);
   const wrong = run("no-such-folder", "--kwits", "https://kwits.example");
   assert.notEqual(wrong.status, 0);
   assert.equal(run().status, 2);

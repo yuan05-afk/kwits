@@ -26,11 +26,16 @@ async function walk(size) {
   await press("Yes, cancel it"); await page.waitForTimeout(1100); await shot("6-yes");
   await press("Let the others say yes"); await page.waitForTimeout(1300); await shot("7-flying");
   const whole = page.getByRole("button", { name: "Show the whole circle" });
-  await whole.waitFor({ timeout: 20000 }); await page.waitForFunction(() => !document.querySelector("#pad button").disabled); await page.waitForTimeout(400); await shot("8-settled");
+  await whole.waitFor({ timeout: 20000 }); await page.waitForFunction(() => !document.querySelector("#pad button").disabled); await page.waitForTimeout(700); await shot("8-settled");
   await whole.click(); await page.waitForTimeout(700); await shot("9-whole");
   await page.goto(street.sites.kwits); await page.waitForTimeout(900);
   await page.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 500) { scrollTo({ top: y, behavior: "instant" }); await new Promise((r) => setTimeout(r, 60)); } scrollTo({ top: 0, behavior: "instant" }); });
   await page.waitForTimeout(3600); await shot("10-page", { fullPage: true });
+  for (const name of ["how", "privacy"]) {
+    await page.goto(new URL(`${name}.html`, street.sites.kwits + "/").href); await page.waitForTimeout(500);
+    await page.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 500) { scrollTo({ top: y, behavior: "instant" }); await new Promise((r) => setTimeout(r, 60)); } scrollTo({ top: 0, behavior: "instant" }); });
+    await page.waitForTimeout(1300); await shot(`13-${name}`, { fullPage: true });
+  }
   await page.goto(street.sites.nenas_panaderya); await page.waitForTimeout(2300); await shot("11-stall");
   await press("Read my notebook"); await page.getByRole("button", { name: "Seal my slip" }).waitFor(); await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" })); await page.waitForTimeout(700); await shot("12-stall-page", { fullPage: true });
   await page.close();

@@ -13,7 +13,7 @@ export function keyPanel(assistant) {
   const setup = loadTabByokSetup(saved);
   const note = h("p", { class: "key-note", role: "status" });
   const say = (text) => { note.textContent = text; };
-  const key = h("input", { type: "password", id: "key", autocomplete: "off", spellcheck: "false", "data-agent-check": "key", value: setup.key || "" });
+  const key = h("input", { type: "password", id: "api-key", autocomplete: "off", spellcheck: "false", "data-agent-check": "key", value: setup.key || "" });
   const model = h("input", { type: "text", id: "model", autocomplete: "off", spellcheck: "false", value: assistant.isSample ? "" : setup.model || "" });
   const router = h("input", { type: "url", id: "router", autocomplete: "off", spellcheck: "false", value: assistant.isSample ? "" : setup.router || "" });
   const more = h("details", { class: "key-more" }, h("summary", {}, "Provider address and model"),
@@ -58,7 +58,7 @@ export function keyPanel(assistant) {
   if (OpenRouterConnect.isAvailable()) connect.push(h("button", { type: "button", class: "quiet", onclick: () => OpenRouterConnect.connect(OpenRouterConnect.keyLabel("Kwits"), say) }, "Connect OpenRouter"));
 
   const form = h("form", { class: "key-panel", onsubmit: (event) => { event.preventDefault(); save(); } },
-    h("label", { for: "key" }, "API key"), key,
+    h("label", { for: "api-key" }, "API key"), key,
     h("p", { class: "key-help" }, "Any OpenAI-compatible provider works. The key stays in this browser and goes only to that provider."),
     more, note,
     h("div", { class: "row" },

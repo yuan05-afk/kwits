@@ -1,12 +1,12 @@
 # Who can see what
 
-Nothing leaves Kwits for a stall before you say yes. That includes your own stall, because it is a separate site.
+Nothing leaves Kwits for a shop before you say yes. That includes your own shop, because it is a separate site.
 
 Measured by `tests/browser/privacy.test.mjs`, which records everything that leaves the page during a real search.
 
 | Who | What they can see |
 |---|---|
-| A stranger who opens a stall's site | Its goods, and what it would take or give instead of cash. Its debts are locked. One debt and twelve debts look the same size. |
+| A stranger who opens a shop's site | Its goods, and what it would take or give instead of cash. Its debts are locked. One debt and twelve debts look the same size. |
 | Your AI provider | The same words, and your own side of the result: "You stop owing Tonio ₱10,300". Never another shop's debts, a tally, or a sealed slip. |
 | Another owner, using the page | Their own side only: the shop before them and the shop after them. |
 | Another owner **who takes the page apart** with a browser's developer tools | **Who owes whom on their street, and how much.** |

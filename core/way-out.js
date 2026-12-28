@@ -43,7 +43,7 @@ export async function wayOut({ slips, swaps = [], stalls, streetKey, limits = {}
     if (seen.has(id)) continue;
     seen.add(id);
     if (!want || !offer || swap.taker === swap.giver) {
-      refused.push({ ...swap, reason: !taker || !giver ? "That stall's slip is not here." : "No such want or offer on that stall's slip." });
+      refused.push({ ...swap, reason: !taker || !giver ? "That shop's slip is not here." : "No such want or offer on that shop's slip." });
       continue;
     }
     const own = Object.hasOwn(taker.caps, want.id) ? taker.caps[want.id] : 0;

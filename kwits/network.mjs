@@ -69,7 +69,7 @@ export function kwitsManifest(street, origins, { sampleRouter }) {
     allowed_peers: street.stalls.map((stall) => origins[stall.id]),
     peer_policy: { mode: "closed", deny_origins: [], note: "Only the stalls of this street." },
     agent_mcp: { protocol: "kwits-agent-mcp/v1", network: NETWORK, front_man: "go_between", available: false, reason: "This is a static site; a public MCP facade needs an application host." },
-    theme: { primary: "#ffc65c" },
+    theme: { primary: "#101412" },
     linking: {
       protocol: "kwits-link/v1",
       exports: [{ network: NETWORK, front_man: "go_between", aliases: [NETWORK, "kwits"], url: NETWORK }],

@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Who sees what on Kwits</title>
+<meta name="description" content="What a stranger, your AI provider, the other owners and Kwits itself can see, and the one limit you should know.">
+<meta name="theme-color" content="#f7f8f7">
+<link rel="icon" href="web/icon.svg">
+<link rel="preload" href="web/fonts/hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="web/base.css">
+<link rel="stylesheet" href="kwits.css">
+<script type="module" src="web/site.js"></script>
+</head>
+<body>
+<a class="skip" href="#headline">Skip to the main part</a>
+<header class="bar">
+  <div class="inner">
+    <a class="brand" href="./"><svg viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="13" cy="21" r="4" fill="currentColor" stroke="var(--bg)" stroke-width="1.500"/></svg>Kwits</a>
+    <nav class="wide" aria-label="Main"><a href="how.html">How it works</a><a href="privacy.html" aria-current="page">Who sees what</a><a href="./#shops">The shops</a></nav>
+    
+    <details class="menu" id="menu"><summary>Menu</summary><nav aria-label="Main"><a href="how.html">How it works</a><a href="privacy.html" aria-current="page">Who sees what</a><a href="./#shops">The shops</a><a href="./#ai">Use your own AI</a></nav></details>
+  </div>
+</header>
+
+<main>
+<header class="page-head inner">
+  <h1 id="headline" tabindex="-1">Who sees what</h1>
+  <p class="lead">Nothing leaves Kwits for a shop before you say yes. Here is what each side can see after that.</p>
+</header>
+
+<section class="part first" aria-label="Who sees what">
+  <div class="inner">
+    <dl class="lines sees" id="who-sees">
+      <div><dt>A stranger</dt><dd>What a shop sells, and what it would take or give. Its debts are locked.</dd></div>
+      <div><dt>Your AI provider</dt><dd>The same, and your own side of the result. Never another shop's debts.</dd></div>
+      <div><dt>The other owners</dt><dd>Only their own side: the shop before them and the shop after them.</dd></div>
+      <div><dt>Kwits</dt><dd>No debts. There is no database.</dd></div>
+      <div><dt>The web host</dt><dd>Which pages were opened, when, and from which internet address. Without a key of your own, also the words sent to the sample script.</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section class="part" aria-labelledby="limit-title">
+  <div class="inner split">
+    <h2 id="limit-title">The limit you should know</h2>
+    <div class="words"><p class="lead">An owner who takes this page apart could work out who owes whom on their own street.</p><p>Both shops in a debt post the same sealed code, and every owner on a street holds the key that opens the slips. So Kwits is for a group that already knows each other, such as the vendors of one market.</p></div>
+  </div>
+</section>
+
+<section class="part" aria-labelledby="key-title">
+  <div class="inner split" data-reveal>
+    <h2 id="key-title">Your AI key</h2>
+    <div class="words"><p class="lead">It stays in your browser and goes only to the provider you choose. It never reaches Kwits.</p><p>Without a key, a labelled sample script answers. It runs the same agents, rules and tools. <a href="./#ai">Add your own key</a></p></div>
+  </div>
+</section>
+</main>
+
+<footer class="night">
+  <div class="inner">
+    <h2><em>Kwits</em> is what Filipinos say when a debt is settled. We're even.</h2>
+    <div class="words">
+      <nav aria-label="More"><a href="how.html">How it works</a><a href="privacy.html">Who sees what</a><a href="https://github.com/yuan05-afk/kwits" rel="noopener noreferrer">Source code</a></nav>
+      <p class="small">Kwits never holds, moves or lends money, and never collects a debt. Invoices stay as they are, and trading goods can still be taxed. This is not legal or tax advice.</p>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

@@ -3,6 +3,7 @@ import { Assistant } from "./web/assistant.js";
 import { ask, askAction } from "./web/asking.js";
 import { chat } from "./web/chat.js";
 import { h } from "./web/dom.js";
+import { seal } from "./web/engraving.js";
 import { keyPanel } from "./web/key-panel.js";
 import { cleanTally, importSigningKey, newTally, sealSlip } from "./core/slips.js";
 import { parsePesos, pesos } from "./core/money.js";
@@ -13,6 +14,7 @@ const count = (rows, word) => `${rows.length} ${word}${rows.length === 1 ? "" : 
 
 const $ = (id) => document.getElementById(id);
 const shop = await (await fetch("shop.json")).json();
+$("stamp").append(seal(shop.id, shop.name[0]));
 
 const assistant = new Assistant({
   askContact: async (info) => (await ask({ title: `Ask ${info.peerLabel}?`, body: [h("p", {}, info.requestText)], choices: [{ label: "Yes, ask", value: "allow", main: true }], no: "No" })) || "decline",
@@ -111,11 +113,11 @@ $("seal").addEventListener("submit", async (event) => {
     };
     const slip = await sealSlip(owner, { stall: SHOP_ID, streetKey: keys.streetKey, signingKey: await importSigningKey(keys.privateKey) });
     const link = h("a", { href: URL.createObjectURL(new Blob([JSON.stringify(slip, null, 2)], { type: "application/json" })), download: "slip.json", class: "button" }, "Download slip.json");
-    $("sealed").replaceChildren(h("div", { class: "done paper" }, h("h3", {}, "Your slip is sealed"), h("p", {}, `It holds ${count(owner.debts, "debt")}, ${count(owner.wants, "want")} and ${count(owner.offers, "offer")}. Put this file next to your page to publish it.`), link));
+    $("sealed").replaceChildren(h("div", { class: "done sheet" }, h("h3", {}, "Your slip is sealed"), h("p", {}, `It holds ${count(owner.debts, "debt")}, ${count(owner.wants, "want")} and ${count(owner.offers, "offer")}. Put this file next to your page to publish it.`), link));
     step(2);
     $("sealed").scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   } catch (error) {
-    say(error instanceof SyntaxError ? "Open the stall key file first." : error.message);
+    say(error instanceof SyntaxError ? "Open the shop key file first." : error.message);
   }
 });
 $("keyfile").addEventListener("change", async (event) => { $("keys").value = (await event.target.files[0]?.text()) || ""; });

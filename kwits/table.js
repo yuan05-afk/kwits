@@ -49,8 +49,8 @@ export class Table extends EventTarget {
 
   /** Mind another stall. Only a sample street lets one person play every owner. */
   sitAt(id) {
-    if (!this.stall(id)) throw new Error("No such stall.");
-    if (!this.street.sample) throw new Error("Open that stall's own key file first.");
+    if (!this.stall(id)) throw new Error("No such shop.");
+    if (!this.street.sample) throw new Error("Open that shop's own key file first.");
     this.me = id;
     this.changed("me");
   }
@@ -58,10 +58,10 @@ export class Table extends EventTarget {
   /** On a real street: the owner opens their own key file. It stays in this page. */
   async useKeyFile(words) {
     let file;
-    try { file = JSON.parse(words); } catch { throw new Error("That is not a stall key file."); }
+    try { file = JSON.parse(words); } catch { throw new Error("That is not a shop key file."); }
     const stall = this.stall(file?.stall);
-    if (!stall || !file.privateKey || !file.streetKey) throw new Error("That key file is not from a stall on this street.");
-    if (file.privateKey.x !== stall.publicKey.x || file.privateKey.y !== stall.publicKey.y) throw new Error("That key does not belong to this stall. Did the stall get a new one?");
+    if (!stall || !file.privateKey || !file.streetKey) throw new Error("That key file is not from a shop on this street.");
+    if (file.privateKey.x !== stall.publicKey.x || file.privateKey.y !== stall.publicKey.y) throw new Error("That key does not belong to this shop. Did the shop get a new one?");
     this.me = stall.id;
     this.streetKey = file.streetKey;
     this.keyring = { [stall.id]: file.privateKey };
@@ -116,7 +116,7 @@ export class Table extends EventTarget {
     this.takeSlips(slyData);
     const { opened, leftOut } = await this.look();
     this.changed("slip");
-    if (!opened.length) return { ok: false, reason: "No sealed slip has arrived yet. Ask the stalls first." };
+    if (!opened.length) return { ok: false, reason: "No sealed slip has arrived yet. Ask the shops first." };
     const names = (id) => this.stall(id).name;
     return {
       ok: true,
@@ -168,7 +168,7 @@ export class Table extends EventTarget {
     const mine = this.sideOf(this.me);
     return {
       found: true, shops_in_circle: circle.shops.length, debt_that_would_go: pesos(circle.debtGone), money_that_moves: pesos(0),
-      your_side: mine ? mine.words : ["Your stall is not in this circle, so nothing changes for you."],
+      your_side: mine ? mine.words : ["Your shop is not in this circle, so nothing changes for you."],
       next: "Every owner in the circle must press yes on this page. One no cancels everything.", ...extra,
     };
   }
@@ -196,7 +196,7 @@ export class Table extends EventTarget {
   async yes(id = this.me) {
     const { deal, note } = this;
     if (!deal) throw new Error("There is no circle to agree to.");
-    if (!this.keyring[id]) throw new Error("Open your stall key file first.");
+    if (!this.keyring[id]) throw new Error("Open your shop key file first.");
     const next = answer(deal, id, true); // throws before anything is signed
     if (this.fromLink) {
       const problem = fitsOwnSlip(deal.circle, id, await this.openOwn(id));
@@ -204,7 +204,7 @@ export class Table extends EventTarget {
     }
     const signed = await signOwnLegs(note, deal.circle, id, await importSigningKey(this.keyring[id]));
     for (const [index, signature] of Object.entries(signed)) {
-      if (!await checkLeg(note, deal.circle.legs[index], signature, this.stall(id).publicKey)) throw new Error("This stall key does not belong to this stall.");
+      if (!await checkLeg(note, deal.circle.legs[index], signature, this.stall(id).publicKey)) throw new Error("This stall key does not belong to this shop.");
     }
     if (this.deal !== deal) throw new Error("The circle changed while you were signing. Look at it again.");
     this.signatures[id] = signed;

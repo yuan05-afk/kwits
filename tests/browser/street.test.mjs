@@ -21,7 +21,7 @@ test("the whole story: five yeses, 41,200 gone, 0 moved, and a receipt that chec
   const after = await debts(page);
   const sum = (list) => list.reduce((total, [, , centavos]) => total + centavos, 0);
   assert.equal(sum(before) - sum(after), 4_120_000);
-  await page.locator("#banknote").waitFor({ state: "hidden", timeout: 5000 });
+  await page.locator('#square[data-note=""]').waitFor({ timeout: 5000 });
   const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: "Download my signed receipt" }).click()]);
   const receipt = JSON.parse(await (await import("node:fs/promises")).readFile(await download.path(), "utf8"));
   assert.equal(await checkReceipt(receipt, publicKeys), true);
@@ -55,7 +55,7 @@ test("one no changes nothing, then plain code looks for another way", () => onSt
   assert.equal(await padSays(page, /can go/), "₱12,000 of debt can go");
 }));
 
-test("an owner says what they would take instead, and the match is found again without asking the stalls twice", () => onStreet({}, async (page, street) => {
+test("an owner says what they would take instead, and the match is found again without asking the shops twice", () => onStreet({}, async (page, street) => {
   await findWayOut(page, street);
   await page.getByRole("radio", { name: "Koryente Electrical" }).check({ force: true });
   await press(page, "No");
@@ -86,13 +86,13 @@ test("an owner can take less, never more", () => onStreet({}, async (page, stree
 test("a shop that is offline is named, and the others go on", () => onStreet({ down: ["tonio_print"] }, async (page, street) => {
   await findWayOut(page, street);
   await padSays(page, /No way out|can go/);
-  await page.locator(".stall", { hasText: "Tonio" }).getByText("No answer").waitFor();
+  await page.locator(".shop", { hasText: "Tonio" }).getByText("No answer").waitFor();
   assert.match(await page.locator("#pad").innerText(), /Tonio Print & Tarp did not hand over a slip/);
 }));
 
 test("every shop offline still ends in a finished screen", () => onStreet({ down: ["nenas_panaderya", "tonio_print", "reys_talyer", "luz_tailoring", "koryente"] }, async (page, street) => {
   await findWayOut(page, street);
-  assert.equal(await padSays(page, /./), "No stall answered");
+  assert.equal(await padSays(page, /./), "No shop answered");
   await page.getByRole("button", { name: "Ask the street again" }).waitFor();
 }));
 
@@ -103,7 +103,7 @@ test("saying no to contact visits nobody", () => onStreet({}, async (page, stree
   await page.getByRole("dialog").waitFor();
   assert.deepEqual([...street.contacted], [], "no stall is contacted before a yes, not even your own");
   for (let index = 0; index < 4; index++) await press(page, "Do not ask");
-  assert.equal(await padSays(page, /./), "No stall was asked");
+  assert.equal(await padSays(page, /./), "No shop was asked");
   assert.deepEqual([...street.contacted], [], "and none after a no");
   assert.equal(await page.getByText("No answer").count(), 0, "a stall that was not asked did not fail to answer");
 }));
@@ -188,8 +188,6 @@ test("the note travels as a link: five owners, five browsers, no server", () => 
   await padSays(page, /You said yes/); // the circle in progress is still there
 }));
 
-/** Which of these boxes touch? Words are measured by their own ink, not by their block. */
-
 test("a press while the number still counts is not forgotten", () => onStreet({ reducedMotion: "no-preference" }, async (page, street) => {
   await findWayOut(page, street);
   await press(page, "Yes, cancel it");
@@ -198,11 +196,19 @@ test("a press while the number still counts is not forgotten", () => onStreet({ 
   await whole.click({ timeout: 20000 });
   assert.notEqual(await page.locator(".count").innerText(), "41,200", "the press came early");
   await page.waitForFunction(() => document.querySelector(".count").textContent === "41,200");
-  await page.locator("#banknote").waitFor({ state: "hidden" });
+  await page.locator('#square[data-note=""]').waitFor();
   await page.waitForTimeout(400);
   assert.equal(await whole.getAttribute("aria-pressed"), "true");
-  assert.equal(await page.locator(".ring text").count(), 5);
+  assert.equal(await page.locator(".leg").count(), 5);
   await press(page, "Start again");
   await page.waitForTimeout(1500);
-  assert.equal(await page.locator("#banknote").isVisible(), true, "a new round has its note");
+  assert.equal(await page.locator("#square").getAttribute("data-note"), "nenas_panaderya", "a new round has its note");
+}));
+
+test("a circle in progress is not lost when you open another page", () => onStreet({}, async (page, street) => {
+  await findWayOut(page, street);
+  await press(page, "Yes, cancel it");
+  const [other] = await Promise.all([page.context().waitForEvent("page"), page.getByRole("link", { name: "How it works" }).first().click()]);
+  await other.getByRole("heading", { name: "The smallest debt sets the amount" }).waitFor();
+  assert.equal(await padSays(page, /./), "You said yes");
 }));

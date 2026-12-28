@@ -5,64 +5,57 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kwits: when debts go in a circle, nobody has to pay</title>
 <meta name="description" content="Shops that owe each other often owe in a circle. Kwits lets their own websites find that circle, so the debts cancel and no money moves.">
-<meta name="theme-color" content="#0b1f1a">
+<meta name="theme-color" content="#f7f8f7">
 <link rel="icon" href="web/icon.svg">
-<link rel="preload" href="web/fonts/familjen.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="web/fonts/hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="web/base.css">
-<link rel="stylesheet" href="web/stall-art.css">
 <link rel="stylesheet" href="kwits.css">
+<script type="module" src="web/site.js"></script>
 <script type="module" src="page.js"></script>
 </head>
 <body>
 <a class="skip" href="#headline">Skip to the main part</a>
-<header class="bar night">
-  <a class="brand" href="./"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="10.500" fill="none" stroke="currentColor" stroke-width="2"/><g fill="#ffcb70"><circle cx="16" cy="5.500" r="4"/><circle cx="26" cy="12.750" r="4"/><circle cx="22.200" cy="24.500" r="4"/><circle cx="9.800" cy="24.500" r="4"/><circle cx="6" cy="12.750" r="4"/></g></svg>Kwits</a>
-  <nav class="wide" aria-label="On this page"><a href="#how">How it works</a><a href="#side">Your side</a><a href="#who">Who sees what</a><a href="#stalls">The stalls</a></nav>
-  <a class="answering" href="#ai"><span id="ai-now">Starting</span></a>
-  <details class="menu" id="menu"><summary>Menu</summary><nav aria-label="On this page"><a href="#how">How it works</a><a href="#side">Your side</a><a href="#who">Who sees what</a><a href="#stalls">The stalls</a><a href="#ai">Use your own AI</a></nav></details>
+<header class="bar">
+  <div class="inner">
+    <a class="brand" href="./"><svg viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="13" cy="21" r="4" fill="currentColor" stroke="var(--bg)" stroke-width="1.500"/></svg>Kwits</a>
+    <nav class="wide" aria-label="Main"><a href="how.html">How it works</a><a href="privacy.html">Who sees what</a><a href="./#shops">The shops</a></nav>
+    <a class="side" href="#ai"><span id="ai-now">Starting</span></a>
+    <details class="menu" id="menu"><summary>Menu</summary><nav aria-label="Main"><a href="how.html">How it works</a><a href="privacy.html">Who sees what</a><a href="./#shops">The shops</a><a href="./#ai">Use your own AI</a></nav></details>
+  </div>
 </header>
 
 <main>
-<section class="stage night" id="stage" data-layout="ring" aria-labelledby="headline">
+<section class="stage" id="stage" data-layout="open" aria-labelledby="headline">
+  <div class="ring-place" id="ring-place"></div>
+  <div class="square" id="square"><div id="street" role="radiogroup" aria-label="Which shop is yours?"></div></div>
   <div class="middle">
     <div class="opening" id="opening">
       <h1 id="headline" tabindex="-1"><span>When debts go in a circle,</span> <span>nobody has to pay.</span></h1>
-      <p class="lead" id="lead">These five shops owe each other, and nobody has cash. Their own websites find the circle. It cancels once every owner says yes.</p>
+      <p class="lead" id="lead">These five shops owe each other, and nobody has cash. Their own websites find the circle and cancel it.</p>
       <button type="button" id="find" class="big">Find a way out</button>
-      <p class="minding" id="minding"></p>
+      <p class="small minding" id="minding"></p>
     </div>
     <article class="pad" id="pad" aria-labelledby="pad-title" tabindex="-1" hidden></article>
-    <p id="progress" role="status"></p>
+    <p id="progress" class="small" role="status"></p>
   </div>
-  <div class="square" id="square">
-    <div class="street" id="street" role="radiogroup" aria-label="Whose stall do you mind?"></div>
-    <div class="banknote" id="banknote" hidden></div>
-  </div>
-  <p class="made-up" id="sample-note" hidden>A made-up street. Every shop and debt here is a sample.</p>
+  <p class="made-up small" id="sample-note" hidden>Made-up shops, made-up debts.</p>
 </section>
 
-<section class="how paper" id="how" aria-labelledby="how-title">
-  <div class="inner split">
-    <div class="words">
-      <h2 id="how-title">The smallest debt sets the amount</h2>
-      <p class="lead">Three friends owe each other. Move the amounts and see what can go. The same code runs on the street above.</p>
-      <div id="amounts"></div>
-    </div>
-    <div class="try" id="try"></div>
-  </div>
+<section class="part" aria-label="Who does what">
   <div class="inner">
-    <ol class="deciders">
-      <li><h3>AI reads the words</h3><p>It matches what one shop would take with what another can give. It never sets an amount.</p></li>
-      <li><h3>Plain code does the sums</h3><p>It finds the circle and the largest amount that everyone in it can cancel.</p></li>
-      <li><h3>People say yes</h3><p>Each owner sees only their own side. One no cancels everything.</p></li>
-    </ol>
+    <ul class="lines jobs" data-reveal>
+      <li><h2>AI reads</h2><p class="lead">It matches what one shop would take with what another can give.</p></li>
+      <li><h2>Code counts</h2><p class="lead">It finds the circle and the largest amount that everyone in it can cancel.</p></li>
+      <li><h2>People decide</h2><p class="lead">Each owner sees only their own side. One no cancels everything.</p></li>
+    </ul>
+    <div class="rule"><p>So an AI can never set an amount or say yes for you. <a href="how.html">See how the amount is found</a></p></div>
   </div>
 </section>
 
-<section class="yours night" id="side" aria-labelledby="slip-title">
-  <div class="inner split top">
-    <section class="slip paper" aria-labelledby="slip-title">
-      <h2 id="slip-title">What your sealed slip says</h2>
+<section class="part" id="side" aria-labelledby="slip-title">
+  <div class="inner split">
+    <section class="slip sheet" aria-labelledby="slip-title">
+      <h2 id="slip-title">Your sealed slip</h2>
       <div id="slip" tabindex="-1"></div>
     </section>
     <section class="talk" aria-labelledby="talk-title">
@@ -74,54 +67,24 @@
   </div>
 </section>
 
-<section class="facts paper" id="who" aria-labelledby="facts-title">
-  <div class="inner">
-    <h2 id="facts-title">Who sees what</h2>
-    <dl id="who-sees">
-      <div><dt>A stranger</dt><dd>What a shop sells, and what it would take or give. Its debts are locked.</dd></div>
-      <div><dt>Your AI provider</dt><dd>The same, and your own side of the result. Never another shop's debts.</dd></div>
-      <div><dt>The other owners</dt><dd>Only their own side: the shop before them and the shop after them.</dd></div>
-      <div><dt>Us</dt><dd>No debts. There is no database.</dd></div>
-      <div class="limit"><dt>An owner who takes this page apart</dt><dd>Could work out who owes whom on their own street. So Kwits is for a group that already knows each other, such as the vendors of one market.</dd></div>
-    </dl>
-  </div>
-</section>
-
-<section class="stalls-own night" id="stalls" aria-labelledby="own-title">
-  <div class="inner">
-    <div class="words">
-      <h2 id="own-title">Each stall is its own website</h2>
-      <p class="lead">Every shop keeps its own notebook, on its own address, with its own agent. Kwits visits only after you say yes. Open one and ask it something.</p>
-    </div>
-    <ul id="links"></ul>
-  </div>
-</section>
-
-<section class="idea paper" aria-labelledby="idea-title">
+<section class="part" id="shops" aria-labelledby="own-title">
   <div class="inner split">
     <div class="words">
-      <h2 id="idea-title">An old idea, with the gap closed</h2>
-      <p class="lead">Slovenia has cancelled company debts in circles since 1991. A <a href="https://www.mdpi.com/1911-8074/14/9/452" rel="noopener noreferrer" target="_blank">2021 study</a> found it clears debts worth 1% to 7.5% of the country's yearly output.</p>
-      <p>Among a few small shops, money debts alone rarely close a circle. Goods and work can close the gap.</p>
+      <h2 id="own-title">Every shop keeps its own website</h2>
+      <p class="lead">Its notebook, its agent and its sealed slip stay at its own address. Open one and ask it something.</p>
     </div>
-    <figure class="bars">
-      <figcaption>Debt that could go, in our simulation of 100 made-up shops</figcaption>
-      <dl>
-        <div data-share="2"><dt>Money debts only</dt><dd>2%</dd></div>
-        <div data-share="13"><dt>Plus 1 kind of goods or work</dt><dd>13%</dd></div>
-        <div data-share="25"><dt>Plus 2 kinds</dt><dd>25%</dd></div>
-        <div data-share="42"><dt>Plus 4 kinds</dt><dd>42%</dd></div>
-      </dl>
-      <p class="small">Middle result of ten runs, circles of up to five shops, simple assumptions. It is not a promise.</p>
-    </figure>
+    <ul class="lines" id="links"></ul>
   </div>
 </section>
 </main>
 
 <footer class="night">
   <div class="inner">
-    <p class="meaning">Kwits is what Filipinos say when a debt is settled: we're even.</p>
-    <p class="small">Kwits never holds, moves or lends money, and never collects a debt. Invoices stay as they are, and trading goods can still be taxed. This is not legal or tax advice.</p>
+    <h2><em>Kwits</em> is what Filipinos say when a debt is settled. We're even.</h2>
+    <div class="words">
+      <nav aria-label="More"><a href="how.html">How it works</a><a href="privacy.html">Who sees what</a><a href="https://github.com/yuan05-afk/kwits" rel="noopener noreferrer">Source code</a></nav>
+      <p class="small">Kwits never holds, moves or lends money, and never collects a debt. Invoices stay as they are, and trading goods can still be taxed. This is not legal or tax advice.</p>
+    </div>
   </div>
 </footer>
 </body>

@@ -20,7 +20,7 @@ The street, shops and debts in this repository are **made up**.
 
 The AI never sets an amount and never says yes for an owner. Kwits never holds, moves or lends money. Invoices stay as they are, and trading goods can still be taxed. This is not legal or tax advice.
 
-Every stall is its own website, and Kwits contacts none of them, not even your own, until you say yes. There is no database. Owners pass the note to each other as a locked link. Read [who can see what](docs/privacy.md), including the honest limit.
+Every shop is its own website, and Kwits contacts none of them, not even your own, until you say yes. There is no database. Owners pass the note to each other as a locked link. Read [who can see what](docs/privacy.md), including the honest limit.
 
 ## Run it
 
@@ -30,10 +30,11 @@ Needs Node 22 and Chrome.
 npm install
 npm run setup         # fetches the agentic-web kit
 npm run build
-npm run serve         # Kwits on http://127.0.0.1:4100, stalls on localhost:4101 to 4105
+npm run serve         # Kwits on http://127.0.0.1:4100, shops on localhost:4101 to 4105
 npm test              # rules, slips, receipts, notes
 npm run test:browser  # the whole street in Chrome: attacks, offline shops, keyboard, phones
 npm run conformance   # the challenge's own checker on all six sites
+npm run real-ai       # the street with a real model, if .env.local has CONFORMANCE_GEMINI_API_KEY
 npm run build live    # the public sites, with their hosting settings, into dist/live
 ```
 
@@ -54,4 +55,6 @@ An amount that is not written in your notes is thrown out, even if the AI insist
 
 ## Credits
 
-Built on the [agentic-web](https://github.com/cognizant-ai-labs/agentic-web) kit (Apache 2.0). Font: Familjen Grotesk (SIL Open Font License). The stalls are original 3D models, made by `art/stalls.py` with Blender.
+Built on the [agentic-web](https://github.com/cognizant-ai-labs/agentic-web) kit (Apache 2.0). Font: Hanken Grotesk (SIL Open Font License). The line drawings are original and made by `web/engraving.js` while you watch.
+
+The code in this repository is under the [MIT licence](LICENSE).

@@ -62,7 +62,7 @@ export function stallManifest(shop, { sampleRouter }) {
     allowed_peers: [],
     peer_policy: { mode: "closed", deny_origins: [], note: "A stall calls no other site." },
     agent_mcp: { protocol: "kwits-agent-mcp/v1", network: shop.id, front_man: "counter", available: false, reason: "This is a static site; a public MCP facade needs an application host." },
-    theme: { primary: shop.color || "#f2a33a" },
+    theme: { primary: "#101412" },
     linking: { protocol: "kwits-link/v1", exports: [{ network: shop.id, front_man: "counter", aliases: [shop.id, "counter"], url: shop.id }], imports: [], link_updates: { mode: "browser-local" } },
     deployment: { mode: "static", self_contained_runtime: true, browser_mock: false, direct_byok: true, direct_mcp_requires_cors: true, public_mcp_facade: false },
     actions: { version: 1, module: "./site-actions.js", bridge: "./bridge/action-bridge.html", agentTools: ["read_shop", "hand_over_slip", "read_notebook", "draft_slip"] },
