@@ -56,7 +56,7 @@ export function reply({ messages = [], tools = [] }) {
     if (done?.found) return { content: `${done.shops_in_circle} shops are in a circle, and ${done.debt_that_would_go} of debt can go. ${done.your_side.join(" ")}${missing(done)} Each owner has to press yes.` };
     if (done) return { content: `There is no way out today. ${done.reason || ""}${missing(done)}`.trim() };
     const board = result("website_read_board");
-    if (board) return call("website_find_way_out", { swaps: board.ok ? swapsOn(board.shops) : [] });
+    if (board) return call("website_find_way_out", board.ok ? decide(board) : { swaps: [] });
     return call("website_read_board");
   }
 
@@ -77,12 +77,10 @@ export function reply({ messages = [], tools = [] }) {
     return done.did_not_answer ? ` These did not answer: ${done.did_not_answer.join(", ")}.` : "";
   }
 
-  function swapsOn(shops) {
-    const swaps = [];
-    for (const taker of shops) for (const want of taker.wants) for (const giver of shops) for (const offer of giver.offers) {
-      if (taker.shop !== giver.shop && topic(want.note) >= 0 && topic(want.note) === topic(offer.note)) swaps.push({ taker: taker.shop, want: want.id, giver: giver.shop, offer: offer.id });
-    }
-    return swaps.slice(0, 20);
+  function decide({ wants, offers }) {
+    const fits = (want, offer) => want.taker !== offer.giver && topic(want.note) >= 0 && topic(want.note) === topic(offer.note);
+    const swaps = wants.flatMap((want) => offers.filter((offer) => fits(want, offer)).map((offer) => ({ taker: want.taker, want: want.want, giver: offer.giver, offer: offer.offer })));
+    return { swaps: swaps.slice(0, 20), no_match: wants.filter((want) => !offers.some((offer) => fits(want, offer))).map((want) => `${want.taker}/${want.want}`).slice(0, 40) };
   }
 
   function counter() {

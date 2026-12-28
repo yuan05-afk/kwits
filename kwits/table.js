@@ -117,28 +117,34 @@ export class Table extends EventTarget {
     const { opened, leftOut } = await this.look();
     this.changed("slip");
     if (!opened.length) return { ok: false, reason: "No sealed slip has arrived yet. Ask the shops first." };
-    const names = (id) => this.stall(id).name;
+    this.reminded = false;
     return {
       ok: true,
-      shops: opened.map((id) => ({
-        shop: id, name: names(id),
-        wants: [...this.slips[id].words.wants, ...(this.typed[id] || [])].filter((want) => !this.saidNo(id, want.id)).map(({ id: want, note }) => ({ id: want, note })),
-        offers: this.slips[id].words.offers.map(({ id: offer, note }) => ({ id: offer, note })),
-      })),
+      wants: this.wants(opened).map(({ taker, want, note }) => ({ taker, want, note })),
+      offers: opened.flatMap((id) => this.slips[id].words.offers.map(({ id: offer, note }) => ({ giver: id, offer, note }))),
       not_here: this.street.stalls.filter(({ id }) => !opened.includes(id)).map(({ id, name }) => ({ name, why: leftOut.find((item) => item.stall === id)?.reason || "It did not hand over a slip." })),
     };
+  }
+
+  wants(shops) {
+    return shops.flatMap((id) => [...this.slips[id].words.wants, ...(this.typed[id] || [])].filter((want) => !this.saidNo(id, want.id)).map(({ id: want, note }) => ({ taker: id, want, note })));
   }
 
   saidNo(taker, want) {
     return this.not.shops.includes(taker) || this.not.swaps.some((id) => id.startsWith(`${taker}/${want}>`));
   }
 
-  /** The AI points at swaps that fit. Plain code does the rest. */
-  async find(swaps, slyData) {
+  /** The AI points at swaps that fit. Plain code does the rest.
+      It must decide on every want. If it skipped some, it is told which ones, once. */
+  async find(swaps, slyData, unmet = []) {
     this.takeSlips(slyData);
-    this.swaps = swaps;
+    this.swaps = swaps.map(({ taker, want, giver, offer }) => ({ taker, want, giver, offer }));
     await this.again();
-    return this.summary();
+    const decided = new Set([...this.swaps.map(({ taker, want }) => `${taker}/${want}`), ...unmet]);
+    const skipped = this.wants(this.found.opened).filter(({ taker, want }) => !decided.has(`${taker}/${want}`));
+    if (!skipped.length || this.reminded) return this.summary();
+    this.reminded = true;
+    return { ...this.summary(), not_finished: "You did not decide on these wants. Compare each one with every offer, then call website_find_way_out again with all swaps that fit, the earlier ones too.", skipped };
   }
 
   /** Look again with what is already on the table. No AI is needed. */

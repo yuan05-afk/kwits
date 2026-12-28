@@ -92,7 +92,7 @@ details[open] > summary::after { rotate: 225deg; translate: 0 .125rem; }
 .part + .part, .front + .part, .stage + .part { border-top: 1px solid var(--line); }
 .split { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(3rem, 8vw, 7.5rem); align-items: start; }
 .words > * + * { margin-top: 1.25rem; }
-.page-head { padding-block: clamp(4rem, 8vw, 7rem) clamp(3rem, 5vw, 4.5rem); }
+.page-head { padding-block: clamp(3.5rem, 6.5vw, 6rem) clamp(2.5rem, 4.5vw, 4rem); }
 .page-head h1 { max-width: 15em; }
 .page-head .lead { max-width: 38rem; margin-top: 1.5rem; }
 .lines > * { border-top: 1px solid var(--line); }

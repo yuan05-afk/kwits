@@ -184,13 +184,14 @@ export class Ring {
     this.start();
   }
 
-  /** The ring stands around the words, or beside them. */
+  /** The ring stands around the words, or beside them. Says whether it has to move. */
   move(layout) {
     const stage = this.square.parentElement;
-    if (stage.dataset.layout === layout) return;
+    if (stage.dataset.layout === layout) return false;
     stage.dataset.layout = layout;
     this.measure();
     this.start();
+    return true;
   }
 
   place(id) {

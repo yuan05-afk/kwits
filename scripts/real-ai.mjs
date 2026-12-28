@@ -52,9 +52,15 @@ async function chat(page, words) {
   const before = await page.locator("#talk").innerText();
   await page.locator("[data-agent-check=input]").fill(words);
   await page.locator("[data-agent-check=send]").click();
-  await page.waitForTimeout(400);
-  await page.waitForFunction(() => !(window.__kwits?.assistant.busy) && !document.querySelector("[data-agent-check=send]").disabled, null, { timeout: 120000 });
-  return (await page.locator("#talk").innerText()).slice(before.length - 60).replace(/\s+/g, " ").slice(-600);
+  let asked = "";
+  for (const end = Date.now() + 60000; Date.now() < end;) {
+    await page.waitForTimeout(400);
+    if (await page.locator("dialog[open]").count()) { // it wants to contact a shop: say no
+      asked = "(the page asked first, and got a no) ";
+      await page.locator("dialog[open]").getByRole("button", { name: "Do not ask" }).click();
+    } else if (!await page.locator("[data-agent-check=send]").isDisabled()) break;
+  }
+  return asked + (await page.locator("#talk").innerText()).slice(before.length - 60).replace(/\s+/g, " ").slice(-600);
 }
 
 if (only.includes("search")) await walk("search", street.sites.kwits, async (page, say) => {
@@ -63,6 +69,7 @@ if (only.includes("search")) await walk("search", street.sites.kwits, async (pag
   await press(page, "Find a way out");
   await press(page, /Ask all/);
   await page.waitForFunction(() => { const title = document.querySelector("#pad-title")?.textContent; return title && title !== "Asking the street" && !window.__kwits.assistant.busy; }, null, { timeout: 180000 });
+  say(`matches: ${await page.evaluate(() => JSON.stringify(window.__kwits.table.swaps.map(({ taker, want, giver, offer }) => `${taker}/${want} < ${giver}/${offer}`)))}`);
   say(`result: ${(await page.locator("#pad").innerText()).replace(/\s+/g, " ").slice(0, 420)}`);
   if (await page.getByRole("button", { name: "Yes, cancel it" }).count()) {
     await press(page, "Yes, cancel it"); await press(page, "Let the others say yes");
@@ -79,8 +86,10 @@ if (only.includes("notebook")) await walk("notebook", street.sites.nenas_panader
   await press(page, "Read my notebook");
   await page.getByRole("button", { name: "Seal my slip" }).waitFor({ timeout: 120000 });
   say(`rows: ${(await page.locator("#draft").innerText()).replace(/\s+/g, " ").slice(0, 900)}`);
+  // A debt that has no shared tally yet cannot be sealed. The owner leaves it out.
+  await page.evaluate(() => { for (const row of document.querySelectorAll("#draft li")) { const tally = row.querySelector('[aria-label^="Tally shared"]'); if (tally && !tally.value) row.querySelector('[type="checkbox"]').click(); } });
   await press(page, "Seal my slip");
-  await page.getByText("Your slip is sealed").waitFor({ timeout: 10000 });
+  await page.getByText("Your slip is sealed").waitFor({ timeout: 10000 }).catch(async (error) => { say(`not sealed: ${(await page.locator("#sealed").innerText()).replace(/\s+/g, " ")}`); throw error; });
   say((await page.locator("#sealed").innerText()).replace(/\s+/g, " "));
 });
 await browser.close();

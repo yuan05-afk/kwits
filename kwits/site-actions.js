@@ -7,7 +7,7 @@ const id = (description) => ({ type: "string", minLength: 1, maxLength: 60, desc
 export function registerActions(actions) {
   actions.register({
     name: "read_board",
-    description: "After the stalls answered: list what every shop would take (wants) and can give (offers), with ids. It shows no debts and no amounts. Changes nothing.",
+    description: "After the shops answered: list what every shop would take (wants) and can give (offers), with ids. It shows no debts and no amounts. Changes nothing.",
     effect: "read",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
     slyData: { reads: slips },
@@ -23,8 +23,8 @@ export function registerActions(actions) {
       properties: { swaps: { type: "array", maxItems: 20, description: "Every want that an offer of another shop really meets, or an empty list.", items: {
         type: "object", additionalProperties: false, required: ["taker", "want", "giver", "offer"],
         properties: { taker: id("The shop whose want it is, from website_read_board."), want: id("The want's id, such as w1."), giver: id("The other shop, whose offer meets it."), offer: id("The offer's id, such as o1.") },
-      } } },
+      } }, no_match: { type: "array", maxItems: 40, items: { type: "string", maxLength: 80 }, description: "Every want that no offer fits, each written as taker/want, such as my_shop/w1." } },
     },
-    execute: ({ swaps }, { slyData }) => table.find(swaps, slyData),
+    execute: ({ swaps, no_match: unmet }, { slyData }) => table.find(swaps, slyData, unmet),
   });
 }

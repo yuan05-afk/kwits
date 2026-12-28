@@ -121,7 +121,7 @@ input[type="range"]:active::-webkit-slider-thumb { scale: 1.15; }
 .gap { display: flex; align-items: center; gap: .75rem; min-height: 2.75rem; font-weight: 400; color: var(--soft); cursor: pointer; }
 .gap.needed { color: var(--fg); font-weight: 560; }
 .try figure { display: grid; justify-items: center; }
-.try canvas { width: min(28.75rem, 100%); height: auto; aspect-ratio: 1; }
+.try canvas { width: min(32rem, 100%); height: auto; aspect-ratio: 460 / 392; }
 .key { display: flex; flex-wrap: wrap; justify-content: center; gap: .25rem 1.5rem; }
 .key .goes::before, .key .stays::before { content: ""; display: inline-block; width: 1.25rem; height: 2px; margin-right: .5rem; vertical-align: .28em; background: var(--fg); }
 .key .goes::before { background: var(--green); }

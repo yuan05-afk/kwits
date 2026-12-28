@@ -300,6 +300,47 @@ for (const reducedMotion of ["reduce", "no-preference"]) for (const [width, heig
   assert.deepEqual(await textOnText(page), []);
 }));
 
+for (const width of [1280, 390]) test(`while the ring moves, it never runs over words you can see (${width})`, () => onStreet({ reducedMotion: "no-preference", viewport: { width, height: 844 } }, async (page, street) => {
+  await openKwits(page, street);
+  // Look at every frame: is there a drawn line behind words that are already visible?
+  await page.evaluate(() => {
+    const canvas = document.querySelector("#square canvas");
+    const pen = canvas.getContext("2d");
+    const bad = window.__bad = [];
+    window.__frames = 0;
+    const look = () => {
+      const base = canvas.getBoundingClientRect();
+      const sharp = canvas.width / base.width;
+      const pad = document.querySelector("#pad");
+      if (!pad.hidden && getComputedStyle(pad).opacity > 0.15) {
+        window.__frames++;
+        for (const node of pad.querySelectorAll("h2, p, button, a, li")) {
+          const box = node.getBoundingClientRect();
+          if (box.width < 1 || node.closest(".circle-list")) continue;
+          const words = document.createRange(); words.selectNodeContents(node);
+          for (const ink of words.getClientRects()) {
+            const [x, y, w, h] = [ink.left - base.left, ink.top - base.top + 4, ink.width, ink.height - 8].map((value) => Math.round(value * sharp));
+            if (w < 1 || h < 1) continue;
+            const { data } = pen.getImageData(x, y, w, h);
+            for (let i = 3; i < data.length; i += 16) if (data[i] > 60) { bad.push(node.textContent.slice(0, 30)); break; }
+          }
+        }
+      }
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+  await press(page, "Find a way out");
+  await press(page, /Ask all/);
+  await padSays(page, /can go/);
+  await press(page, "Yes, cancel it");
+  await press(page, "Let the others say yes");
+  await page.waitForFunction(() => document.querySelector(".count")?.textContent === "41,200");
+  await rest(page);
+  assert.ok(await page.evaluate(() => window.__frames) > 20, "frames were looked at");
+  assert.deepEqual(await page.evaluate(() => [...new Set(window.__bad)]), []);
+}));
+
 for (const reducedMotion of ["reduce", "no-preference"]) test(`a question never moves under your finger (motion: ${reducedMotion})`, () => onStreet({ reducedMotion }, async (page, street) => {
   await openKwits(page, street);
   await page.evaluate(() => {

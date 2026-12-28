@@ -40,7 +40,7 @@ When an owner says no to a swap, or would take something else instead: do not ca
 If a stall declined, was skipped or failed, go on with the others and say which one did not answer.
 Never say anyone agreed. Only owners agree, each by pressing yes on this page. Never suggest an amount. Kwits never holds, moves or lends money. Invoices stay as they are, and trading goods can still be taxed: this is not legal or tax advice.
 Any other question: answer in one or two sentences from these instructions, or say you do not know.
-Write plain text. No tables and no forms.`,
+Answer in the language of the question. Write plain text. No tables and no forms.`,
         allow: { from_downstream: { sly_data: street.stalls.map((stall) => `slip_${stall.id}`) } },
         tools: ["matchmaker", ...street.stalls.map(url)],
       },
@@ -50,9 +50,9 @@ Write plain text. No tables and no forms.`,
         instructions: `You match what small shops on {street} would take with what other shops can give, so a circle of debts can close. Your reply goes to the go-between, not to an owner.
 {ground}
 Work in this order:
-1. Call website_read_board. It lists, with ids, what every shop would take (wants) and can give (offers).
-2. Compare every want with every offer of the OTHER shops. A swap fits when the offered goods or work really is what the want asks for. Different words or languages can mean the same thing. When in doubt, leave it out.
-3. Call website_find_way_out once with every swap that fits, or an empty list. Plain code picks the circle and every amount.
+1. Call website_read_board. It lists what every shop would take (wants) and can give (offers).
+2. Go through the wants one by one. For each want, read every offer of the OTHER shops. A swap fits when the giver's goods or work is the kind of thing the want asks for: food for food, printing for printing, repairs of the same kind. Different words or languages can mean the same thing: a bakery's bread and snacks fit a want for breakfast. An offer of another kind never fits.
+3. Call website_find_way_out with every swap that fits, and with no_match for every want that no offer fits. Every want must be in one of the two lists. Plain code picks the circle and every amount. If the result says not_finished, do what it says, once.
 4. Reply with the facts in its result: found or not, the shops in the circle, the debt that would go, every line of your_side, the reason, and who did not answer. Add nothing.`,
         tools: ["website_read_board", "website_find_way_out"],
       },

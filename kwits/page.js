@@ -69,6 +69,7 @@ const layoutNow = () => (mode === "start" || (mode === "settled" && !narrow.matc
 narrow.addEventListener("change", () => { view.move(layoutNow()); showCircle?.(); });
 let showCircle = null; // draws the whole circle again after a change of layout
 
+const CLEAR = 520; // how long the ring needs to leave the words free
 function pad(...content) {
   const node = $("pad");
   $("opening").hidden = content.length > 0;
@@ -76,8 +77,9 @@ function pad(...content) {
   node.replaceChildren(...content.flat().filter(Boolean));
   if (mode === shown) return;
   shown = mode;
-  view.move(layoutNow());
-  if (!still()) (node.hidden ? $("opening") : node).animate([{ opacity: 0 }, { opacity: 1 }], { duration: 600, easing: "cubic-bezier(.22,1,.36,1)" });
+  // The ring moves first, and the words wait until it is out of their way.
+  const moves = view.move(layoutNow());
+  if (!still()) for (const part of [node.hidden ? $("opening") : node, $("progress")]) part.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, delay: moves ? CLEAR : 0, fill: "backwards", easing: "cubic-bezier(.22,1,.36,1)" });
 }
 const votes = (answers) => {
   const all = Object.values(answers);
@@ -345,7 +347,7 @@ async function agree(id) {
   const count = settled();
   drawStreet();
   toStage();
-  await Promise.all([view.vanish(), countUp(count, table.deal.circle.debtGone / 100)]);
+  await Promise.all([view.vanish(), countUp(count, table.deal.circle.debtGone / 100, narrow.matches ? 0 : CLEAR)]);
 }
 
 async function sayYes() {
@@ -375,11 +377,11 @@ function refuse() {
 }
 
 /** Count up. Every digit keeps its place meanwhile, so the number does not shake. */
-async function countUp(node, total) {
+async function countUp(node, total, wait = 0) {
   if (still()) return;
   const write = (value) => node.replaceChildren(...value.toLocaleString("en-US").split("").map((sign) => h("i", { class: sign === "," ? "comma" : "" }, sign)));
   write(0);
-  const start = performance.now();
+  const start = performance.now() + wait;
   await new Promise((done) => {
     const step = (now) => {
       const t = Math.min(1, Math.max(0, (now - start) / 1100));
@@ -388,7 +390,7 @@ async function countUp(node, total) {
       requestAnimationFrame(step);
     };
     requestAnimationFrame(step);
-    setTimeout(done, 1600); // a hidden tab gets no frames
+    setTimeout(done, 1600 + wait); // a hidden tab gets no frames
   });
   node.textContent = total.toLocaleString("en-US");
 }

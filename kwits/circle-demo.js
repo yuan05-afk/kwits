@@ -8,7 +8,8 @@ import { band } from "./web/engraving.js";
 const FRIENDS = [{ id: "ana", name: "Ana" }, { id: "ben", name: "Ben" }, { id: "carla", name: "Carla" }];
 const START = [800, 500, 1200];
 const SIZE = 460;
-const RADIUS = 158;
+const HIGH = 392;
+const RADIUS = 164;
 
 export function circleDemo(amounts, picture) {
   const legs = FRIENDS.map((from, index) => ({ from, to: FRIENDS[(index + 1) % 3], pesos: START[index], gone: 0 }));
@@ -23,7 +24,7 @@ export function circleDemo(amounts, picture) {
   amounts.append(gap);
 
   const sharp = Math.min(devicePixelRatio || 1, 2);
-  const canvas = h("canvas", { width: SIZE * sharp, height: SIZE * sharp, role: "img", "aria-label": "Three friends in a circle. One line is 100 pesos of debt. Green lines can go." });
+  const canvas = h("canvas", { width: SIZE * sharp, height: HIGH * sharp, role: "img", "aria-label": "Three friends in a circle. One line is 100 pesos of debt. Green lines can go." });
   const pen = canvas.getContext("2d");
   pen.scale(sharp, sharp);
   picture.append(h("figure", {}, canvas, h("figcaption", { class: "small key" }, h("span", { class: "goes" }, "can go"), h("span", { class: "stays" }, "stays"), h("span", {}, "One line is ₱100"))), said);
@@ -31,11 +32,11 @@ export function circleDemo(amounts, picture) {
   /** The first friend is at the top, and the debts go around with the clock. */
   const point = (place, far = RADIUS) => {
     const a = 2 * Math.PI * (place / 3) - Math.PI / 2;
-    return { x: SIZE / 2 + far * Math.cos(a), y: SIZE / 2 + 22 + far * Math.sin(a), nx: Math.cos(a), ny: Math.sin(a) };
+    return { x: SIZE / 2 + far * Math.cos(a), y: HIGH / 2 + far * Math.sin(a), nx: Math.cos(a), ny: Math.sin(a) };
   };
 
   function paint() {
-    pen.clearRect(0, 0, SIZE, SIZE);
+    pen.clearRect(0, 0, SIZE, HIGH);
     legs.forEach((leg, index) => {
       const at = (u) => point(index + 0.085 + u * 0.83);
       const all = leg.pesos / 100;

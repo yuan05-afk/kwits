@@ -101,7 +101,7 @@ $("seal").addEventListener("submit", async (event) => {
     const keys = JSON.parse($("keys").value);
     const owner = {
       debts: debts.filter((entry) => entry.box.checked).map(({ debt, tally }) => {
-        try { cleanTally(tally.value); } catch { throw new Error(`The debt with ${debt.who} needs a tally that both of you wrote down.`); }
+        try { cleanTally(tally.value); } catch { throw new Error(`The debt with ${debt.who} needs a tally that both of you wrote down. Make one and share it, or untick this debt.`); }
         return { dir: debt.dir, centavos: debt.centavos, tally: tally.value };
       }),
       wants: wants.filter((entry) => entry.box.checked).map(({ want, cap }, index) => {
