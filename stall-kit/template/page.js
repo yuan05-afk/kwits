@@ -1,10 +1,7 @@
 // The stall's page: its goods, its counter, and the owner's notebook.
-import { Assistant } from "./web/assistant.js";
 import { ask, askAction } from "./web/asking.js";
-import { chat } from "./web/chat.js";
 import { h } from "./web/dom.js";
 import { seal } from "./web/engraving.js";
-import { keyPanel } from "./web/key-panel.js";
 import { cleanTally, importSigningKey, newTally, sealSlip } from "./core/slips.js";
 import { parsePesos, pesos } from "./core/money.js";
 import { notebook } from "./notebook-page.js";
@@ -13,43 +10,45 @@ import { SAMPLE, SHOP_ID } from "./stall-config.js";
 const count = (rows, word) => `${rows.length} ${word}${rows.length === 1 ? "" : "s"}`;
 
 const $ = (id) => document.getElementById(id);
-const shop = await (await fetch("shop.json")).json();
-$("stamp").append(seal(shop.id, shop.name[0]));
+const NAME = document.querySelector("h1").textContent;
+$("stamp").append(seal(SHOP_ID, NAME[0]));
 
-const assistant = new Assistant({
-  askContact: async (info) => (await ask({ title: `Ask ${info.peerLabel}?`, body: [h("p", {}, info.requestText)], choices: [{ label: "Yes, ask", value: "allow", main: true }], no: "No" })) || "decline",
-  askAction,
-});
-try {
-  await assistant.start();
-  const counter = chat({
-    assistant, label: `Ask ${shop.name}`, placeholder: "Ask about goods or hours", them: shop.name,
-    suggestions: ["What do you sell, and when are you open?", "What would you take instead of cash?"],
-  });
-  $("counter").append(counter.element);
-  $("who-answers").textContent = assistant.isSample
-    ? "A sample script answers now, not an AI. Add a key to talk to a real one."
-    : assistant.needsKey ? "Add your own AI key to talk to this counter." : `${assistant.modelName} answers, on your key.`;
-  $("key").append(keyPanel(assistant));
-  $("key").closest("details").open = assistant.needsKey;
-  $("read").addEventListener("click", async () => {
-    notebook.open($("notes").value);
-    $("read").disabled = true;
-    $("reading").textContent = "Reading your notes";
-    const answer = await counter.send("Read my notebook and draft my slip.");
-    $("read").disabled = false;
-    $("reading").textContent = notebook.rows ? "Your rows are ready. Check every one." : answer ? "No rows were drafted. The counter's last message says why." : "The AI could not be reached. The counter's last message says why.";
-  });
-} catch (error) {
-  $("counter").append(h("p", { class: "problem" }, `The assistant could not start. ${error.message}`));
+async function start() {
+  try {
+    const { Assistant, chat, keyPanel } = await import("./web/talking.js");
+    const assistant = new Assistant({
+      askContact: async (info) => (await ask({ title: `Ask ${info.peerLabel}?`, body: [h("p", {}, info.requestText)], choices: [{ label: "Yes, ask", value: "allow", main: true }], no: "No" })) || "decline",
+      askAction,
+    });
+    await assistant.start();
+    const counter = chat({
+      assistant, label: `Ask ${NAME}`, placeholder: "Ask about goods or hours", them: NAME,
+      suggestions: ["What do you sell, and when are you open?", "What would you take instead of cash?"],
+    });
+    $("counter").replaceChildren(counter.element);
+    $("who-answers").textContent = assistant.isSample
+      ? "A sample script answers now, not an AI. Add a key to talk to a real one."
+      : assistant.needsKey ? "Add your own AI key to talk to this counter." : `${assistant.modelName} answers, on your key.`;
+    $("key").append(keyPanel(assistant));
+    $("key").closest("details").open = assistant.needsKey;
+    $("read").addEventListener("click", async () => {
+      notebook.open($("notes").value);
+      $("read").disabled = true;
+      $("reading").textContent = "Reading your notes";
+      const answer = await counter.send("Read my notebook and draft my slip.");
+      $("read").disabled = false;
+      $("reading").textContent = notebook.rows ? "Your rows are ready. Check every one." : answer ? "No rows were drafted. The counter's last message says why." : "The AI could not be reached. The counter's last message says why.";
+    });
+  } catch (error) {
+    $("counter").replaceChildren(h("p", { class: "problem" }, `The assistant could not start. ${error.message}`));
+  }
+  $("ask").classList.add("ready");
+  // Shown only now: before the counter was ready, a visitor (or the organizers' checker)
+  // could take the notes box for the message box.
+  $("notebook").hidden = false;
+  if (location.hash === "#notebook") $("notebook").scrollIntoView(); // they came for this part before it was here
 }
-
-// Shown only now: before the counter was ready, a visitor (or the organizers' checker)
-// could take the notes box for the message box.
-$("notebook").hidden = false;
 $("notes").addEventListener("input", () => notebook.open($("notes").value));
-if (SAMPLE) $("notes").value = await (await fetch("sample-notebook.txt")).text();
-notebook.open($("notes").value);
 
 /** Which of the three steps the owner is at. */
 function step(now) {
@@ -121,4 +120,9 @@ $("seal").addEventListener("submit", async (event) => {
   }
 });
 $("keyfile").addEventListener("change", async (event) => { $("keys").value = (await event.target.files[0]?.text()) || ""; });
-if (SAMPLE) $("keys").value = await (await fetch("sample-keys.json")).text();
+if (SAMPLE) {
+  const read = async (file) => (await fetch(file)).text();
+  [$("notes").value, $("keys").value] = await Promise.all([read("sample-notebook.txt"), read("sample-keys.json")]);
+}
+notebook.open($("notes").value);
+await start();

@@ -8,12 +8,14 @@
 <meta name="theme-color" content="#f7f8f7">
 <link rel="icon" href="web/icon.svg">
 <link rel="preload" href="web/fonts/hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<script src="web/first.js"></script>
 <link rel="stylesheet" href="web/base.css">
 <link rel="stylesheet" href="kwits.css">
-<script type="module" src="web/site.js"></script>
-<script type="module" src="page.js"></script>
+<script type="module" blocking="render" src="web/site.js"></script>
+<script type="module" blocking="render" src="page.js"></script>
 </head>
 <body>
+<!--street-->
 <a class="skip" href="#headline">Skip to the main part</a>
 <header class="bar">
   <div class="inner">
@@ -27,9 +29,9 @@
 <main>
 <section class="stage" id="stage" data-layout="open" aria-labelledby="headline">
   <div class="ring-place" id="ring-place"></div>
-  <div class="square" id="square"><div id="street" role="radiogroup" aria-label="Which shop is yours?"></div></div>
+  <div class="square" id="square"><div id="street" class="rise-4" role="radiogroup" aria-label="Which shop is yours?"></div></div>
   <div class="middle">
-    <div class="opening" id="opening">
+    <div class="opening rise-all" id="opening">
       <h1 id="headline" tabindex="-1"><span>When debts go in a circle,</span> <span>nobody has to pay.</span></h1>
       <p class="lead" id="lead">These five shops owe each other, and nobody has cash. Their own websites find the circle and cancel it.</p>
       <button type="button" id="find" class="big">Find a way out</button>
@@ -60,9 +62,9 @@
     </section>
     <section class="talk" aria-labelledby="talk-title">
       <h2 id="talk-title">Ask the go-between</h2>
-      <p class="small" id="who-answers"></p>
-      <div id="talk"></div>
-      <div class="own-key" id="ai"><details id="own-ai" open><summary>Use your own AI key</summary><div id="key"></div></details></div>
+      <p class="small" id="who-answers">Getting the go-between ready.</p>
+      <div id="talk" class="arrives"></div>
+      <div class="own-key" id="ai"><details id="own-ai" open><summary>Use your own AI key</summary><div id="key" class="arrives"></div></details></div>
     </section>
   </div>
 </section>
@@ -73,7 +75,7 @@
       <h2 id="own-title">Every shop keeps its own website</h2>
       <p class="lead">Its notebook, its agent and its sealed slip stay at its own address. Open one and ask it something.</p>
     </div>
-    <ul class="lines" id="links"></ul>
+    <ul class="lines" id="links"><!--shops--></ul>
   </div>
 </section>
 </main>

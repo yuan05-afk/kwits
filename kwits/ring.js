@@ -233,9 +233,10 @@ export class Ring {
   }
 
   /** Once, when the page opens: the debts are drawn, shop after shop. */
-  async open(home) {
+  async open(home, quick = false) {
     this.place(home);
-    if (still() || document.hidden) return;
+    if (quick || document.hidden) { this.jump(); this.draw(); }
+    if (still() || quick || document.hidden) return;
     const mine = this.growing = {};
     this.grown = 0;
     this.start();
@@ -243,7 +244,7 @@ export class Ring {
     await new Promise((done) => {
       const step = () => {
         if (this.growing !== mine) return done();
-        const t = Math.min(1, (performance.now() - began) / 1700);
+        const t = Math.min(1, (performance.now() - began) / 1300);
         this.grown = this.stalls.length * (1 - (1 - t) ** 2.4);
         if (t < 1 && !document.hidden) requestAnimationFrame(step); else done();
       };

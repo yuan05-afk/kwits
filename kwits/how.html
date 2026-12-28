@@ -8,10 +8,11 @@
 <meta name="theme-color" content="#f7f8f7">
 <link rel="icon" href="web/icon.svg">
 <link rel="preload" href="web/fonts/hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<script src="web/first.js"></script>
 <link rel="stylesheet" href="web/base.css">
 <link rel="stylesheet" href="kwits.css">
-<script type="module" src="web/site.js"></script>
-<script type="module" src="how.js"></script>
+<script type="module" blocking="render" src="web/site.js"></script>
+<script type="module" blocking="render" src="how.js"></script>
 </head>
 <body>
 <a class="skip" href="#headline">Skip to the main part</a>
@@ -25,15 +26,23 @@
 </header>
 
 <main>
-<header class="page-head inner">
+<header class="page-head inner rise-all">
   <h1 id="headline" tabindex="-1">The smallest debt sets the amount</h1>
   <p class="lead">If everyone in a circle owes the next person, that much can come off every debt at once. Move the amounts and see.</p>
 </header>
 
-<section class="part first" aria-label="Try it with three friends">
+<section class="part first rise rise-3" aria-label="Try it with three friends">
   <div class="inner split try-it">
-    <div id="amounts"></div>
-    <div class="try" id="try"></div>
+    <div id="amounts">
+      <div class="amount"><label for="owes-ana">Ana owes Ben</label><output for="owes-ana">₱800</output><input type="range" min="0" max="2000" step="100" value="800" id="owes-ana"></div>
+      <div class="amount"><label for="owes-ben">Ben owes Carla</label><output for="owes-ben">₱500</output><input type="range" min="0" max="2000" step="100" value="500" id="owes-ben"></div>
+      <div class="amount"><label for="owes-carla">Carla owes Ana</label><output for="owes-carla">₱1,200</output><input type="range" min="0" max="2000" step="100" value="1200" id="owes-carla"></div>
+      <label class="gap" for="bread"><input type="checkbox" id="bread"><span>Carla would take Ana's bread instead of cash</span></label>
+    </div>
+    <div class="try" id="try">
+      <figure><canvas id="friends" width="460" height="392" role="img" aria-label="Three friends in a circle. One line is 100 pesos of debt. Green lines can go."></canvas><figcaption class="small key"><span class="goes">can go</span><span class="stays">stays</span><span>One line is ₱100</span></figcaption></figure>
+      <p class="verdict" id="verdict" role="status"><strong>₱1,500 of debt can go.</strong> ₱500 comes off each debt, and no money moves.</p>
+    </div>
   </div>
 </section>
 

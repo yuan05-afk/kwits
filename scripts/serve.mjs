@@ -46,7 +46,7 @@ export async function sendFile(folder, asked, request, response, partners = []) 
     const path = normalize(join(folder, decodeURIComponent(asked.endsWith("/") ? `${asked}index.html` : asked)));
     if (!path.startsWith(normalize(folder) + sep)) throw new Error("outside");
     const body = await readFile(path);
-    response.writeHead(200, { ...headers, "Content-Type": TYPES[extname(path)] || "application/octet-stream", "Cache-Control": "no-cache" });
+    response.writeHead(200, { "Content-Type": TYPES[extname(path)] || "application/octet-stream", "Cache-Control": "no-cache", ...headers });
     response.end(request.method === "HEAD" ? undefined : body);
   } catch {
     response.writeHead(404, { ...headers, "Content-Type": "text/plain; charset=utf-8" });

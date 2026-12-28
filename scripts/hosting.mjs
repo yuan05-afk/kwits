@@ -9,9 +9,12 @@ export function hostingRules(partners) {
   const open = "agent-manifest\\.json|links\\.json|agent-mcp\\.json|slip\\.json|[a-z0-9_]+\\.network\\.json|\\.well-known/.*";
   return [
     rule(`/(${open})`, "agent-manifest.json"),
+    rule("/((?:[a-z-]+\\.html)?)", "index.html"),
+    rule("/assets/(.*)", "assets/x.js"),
+    rule("/speculation.json", "speculation.json"),
     rule("/runtime/sandbox-worker.js", "runtime/sandbox-worker.js"),
     rule("/bridge/(.*)", "bridge/action-bridge.html"),
-    rule(`/((?!(?:${open})$|runtime/sandbox-worker\\.js$|bridge/|sample/|api/).*)`, "index.html"),
+    rule(`/((?!(?:${open})$|runtime/sandbox-worker\\.js$|speculation\\.json$|assets/|bridge/|sample/|api/|(?:[a-z-]+\\.html)?$).*)`, "page.js"),
   ];
 }
 

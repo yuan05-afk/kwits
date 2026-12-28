@@ -1,5 +1,4 @@
-// The one table this page uses.
+// The one table this page uses. The street comes with the page itself, so it is there at once.
 import { Table } from "./table.js";
 
-const response = await fetch(new URL("street.json", import.meta.url));
-export const table = new Table(await response.json());
+export const table = new Table(JSON.parse(document.getElementById("street-data").textContent));

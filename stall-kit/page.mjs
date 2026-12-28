@@ -18,10 +18,11 @@ export function stallPage(shop, { kwits }) {
 <meta name="theme-color" content="#f7f8f7">
 <link rel="icon" href="web/icon.svg">
 <link rel="preload" href="web/fonts/hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<script src="web/first.js"></script>
 <link rel="stylesheet" href="web/base.css">
 <link rel="stylesheet" href="stall.css">
-<script type="module" src="web/site.js"></script>
-<script type="module" src="page.js"></script>
+<script type="module" blocking="render" src="web/site.js"></script>
+<script type="module" blocking="render" src="page.js"></script>
 </head>
 <body>
 <a class="skip" href="#ask">Skip to the counter</a>
@@ -35,7 +36,7 @@ export function stallPage(shop, { kwits }) {
 </header>
 <main>
   <section class="front inner">
-    <div class="intro">
+    <div class="intro rise-all">
       <h1>${safe(shop.name)}</h1>
       <p class="lead">${safe(shop.line)}</p>
       <div class="row"><a class="button big" href="#ask">Ask the counter</a><a class="button quiet big" href="#notebook">Open the owner's notebook</a></div>
@@ -52,9 +53,9 @@ export function stallPage(shop, { kwits }) {
       </section>
       <section class="talk" aria-labelledby="talk-title">
         <h2 id="talk-title">Ask the counter</h2>
-        <p id="who-answers" class="small"></p>
-        <div id="counter"></div>
-        <details class="settings" open><summary>Use your own AI key</summary><div id="key"></div></details>
+        <p id="who-answers" class="small">Getting the counter ready.</p>
+        <div id="counter" class="arrives"></div>
+        <details class="settings" open><summary>Use your own AI key</summary><div id="key" class="arrives"></div></details>
       </section>
     </div>
   </section>

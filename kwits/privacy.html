@@ -8,9 +8,10 @@
 <meta name="theme-color" content="#f7f8f7">
 <link rel="icon" href="web/icon.svg">
 <link rel="preload" href="web/fonts/hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<script src="web/first.js"></script>
 <link rel="stylesheet" href="web/base.css">
 <link rel="stylesheet" href="kwits.css">
-<script type="module" src="web/site.js"></script>
+<script type="module" blocking="render" src="web/site.js"></script>
 </head>
 <body>
 <a class="skip" href="#headline">Skip to the main part</a>
@@ -24,12 +25,12 @@
 </header>
 
 <main>
-<header class="page-head inner">
+<header class="page-head inner rise-all">
   <h1 id="headline" tabindex="-1">Who sees what</h1>
   <p class="lead">Nothing leaves Kwits for a shop before you say yes. Here is what each side can see after that.</p>
 </header>
 
-<section class="part first" aria-label="Who sees what">
+<section class="part first rise rise-3" aria-label="Who sees what">
   <div class="inner">
     <dl class="lines sees" id="who-sees">
       <div><dt>A stranger</dt><dd>What a shop sells, and what it would take or give. Its debts are locked.</dd></div>

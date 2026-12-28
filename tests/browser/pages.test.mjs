@@ -82,10 +82,13 @@ test("eight visitors at once each get their own street", () => onStreet({}, asyn
 }));
 
 test("on a real street an owner needs their own key file, and can play only their own stall", () => onStreet({}, async (page, street) => {
-  await page.route("**/street.json", async (route) => {
-    const { streetKey, sampleKeys, ...real } = await (await route.fetch()).json();
-    return route.fulfill({ json: { ...real, sample: false } });
-  });
+  // The street comes with the page. Change it before the page's own code reads it.
+  await page.addInitScript(() => document.addEventListener("readystatechange", () => {
+    const place = document.getElementById("street-data");
+    if (document.readyState !== "interactive" || !place) return;
+    const { streetKey, sampleKeys, ...real } = JSON.parse(place.textContent);
+    place.firstChild.data = JSON.stringify({ ...real, sample: false });
+  }));
   await openKwits(page, street);
   assert.equal(await page.getByRole("radio", { name: "Rey's Talyer" }).isDisabled(), true);
   await press(page, "Find a way out");
@@ -356,4 +359,66 @@ for (const reducedMotion of ["reduce", "no-preference"]) test(`a question never 
   await page.waitForFunction(() => window.__places.length === 30);
   const places = await page.evaluate(() => window.__places);
   assert.ok(Math.max(...places) - Math.min(...places) < 1, `the button moved: ${Math.min(...places)} to ${Math.max(...places)}`);
+}));
+
+test("nothing jumps while a page loads, on a slow phone and on a desktop", () => onStreet({ reducedMotion: "no-preference" }, async (page, street) => {
+  await page.addInitScript(() => { window.__jumps = 0; new PerformanceObserver((list) => { for (const entry of list.getEntries()) if (!entry.hadRecentInput) window.__jumps += entry.value; }).observe({ type: "layout-shift", buffered: true }); });
+  await page.route(/\/assets\/.*\.js$/, async (route) => { await new Promise((done) => setTimeout(done, 250)); return route.continue(); });
+  for (const [width, height] of [[390, 844], [1440, 810]]) for (const [site, path] of [["kwits", "/"], ["kwits", "/how.html"], ["kwits", "/privacy.html"], ["koryente", "/"], ["kwits", "/#shops"], ["kwits", "/#ai"]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto("about:blank");
+    await page.goto(street.sites[site] + path);
+    await page.waitForTimeout(1500);
+    const jumps = await page.evaluate(() => window.__jumps);
+    assert.ok(jumps < 0.02, `${site}${path} at ${width} moved by ${jumps.toFixed(3)}`);
+    if (path.includes("#")) assert.ok(await page.evaluate(() => { const box = document.querySelector(location.hash).getBoundingClientRect(); return box.top > -5 && box.top < innerHeight * 0.6; }), `${path} at ${width} stays on the part you asked for`);
+  }
+}));
+
+test("a press before the go-between has loaded still works", () => onStreet({}, async (page, street) => {
+  await page.route(/\/assets\/talking-.*\.js$/, async (route) => { await new Promise((done) => setTimeout(done, 1500)); return route.continue(); });
+  await page.goto(street.sites.kwits);
+  await press(page, "Find a way out");
+  await press(page, /Ask all/);
+  await padSays(page, /41,200/);
+}));
+
+test("going from page to page glides, keeps its direction, and never replays the opening", () => onStreet({ reducedMotion: "no-preference" }, async (page, street) => {
+  await page.addInitScript(() => addEventListener("pagereveal", (event) => { window.__glide = event.viewTransition ? "waiting" : "none"; event.viewTransition?.ready.then(() => { 
+    const when = (part) => { const time = document.getAnimations().find((one) => one.effect.pseudoElement === `::view-transition-${part}(root)`).effect.getComputedTiming(); return { start: time.delay, end: time.endTime }; };
+    window.__crossing = when("old").end > when("new").start;
+    window.__glide = [...event.viewTransition.types].join() || "no direction"; }, (error) => { window.__glide = error.message; }); }));
+  const glide = async () => { await page.waitForFunction(() => window.__glide && window.__glide !== "waiting"); return page.evaluate(() => [window.__glide, document.documentElement.dataset.came || "alone"]); };
+  await openKwits(page, street);
+  assert.deepEqual(await glide(), ["none", "alone"], "the first visit opens by itself");
+  await page.waitForTimeout(400);
+  const go = async (name, path) => { await page.locator("nav.wide").getByRole("link", { name }).click(); await page.waitForURL(`**${path}`); };
+  await go("How it works", "/how.html");
+  assert.deepEqual(await glide(), ["forward", "inside"]);
+  assert.equal(await page.evaluate(() => window.__crossing), false, "the old words are gone before the new ones come");
+  await page.waitForTimeout(700);
+  await go("Who sees what", "/privacy.html");
+  assert.deepEqual(await glide(), ["forward", "inside"]);
+  await page.waitForTimeout(700);
+  await page.locator(".brand").click();
+  await page.waitForFunction(() => location.pathname === "/" && window.__glide);
+  assert.deepEqual(await glide(), ["back", "inside"]);
+  await page.reload();
+  assert.deepEqual(await glide(), ["none", "alone"], "a reload opens by itself again");
+}));
+
+test("a browser that cannot glide between pages plays the opening instead", () => onStreet({ reducedMotion: "no-preference" }, async (page, street) => {
+  await page.route(/\/assets\/style-.*\.css$/, async (route) => { const response = await route.fetch(); return route.fulfill({ response, body: (await response.text()).replace(/@view-transition\s*\{[^}]*\}/g, "") }); });
+  await openKwits(page, street);
+  await page.locator("nav.wide").getByRole("link", { name: "How it works" }).click();
+  await page.waitForURL("**/how.html");
+  assert.deepEqual(await page.evaluate(() => [document.documentElement.dataset.came || "alone", getComputedStyle(document.querySelector("h1")).animationName]), ["alone", "rise"]);
+}));
+
+test("a second page brings almost nothing over the network", () => onStreet({}, async (page, street) => {
+  await openKwits(page, street);
+  const brought = async (path) => { await page.goto(street.sites.kwits + path); await page.waitForTimeout(500); return page.evaluate(() => performance.getEntriesByType("resource").filter((entry) => /assets\//.test(entry.name) && entry.transferSize > 0).map((entry) => entry.name)); };
+  await brought("/how.html");
+  assert.deepEqual((await brought("/")).filter((name) => !name.includes("agent-runner")), [], "every file was already here");
+  assert.deepEqual([...street.contacted], [], "and no shop was contacted to save time");
 }));

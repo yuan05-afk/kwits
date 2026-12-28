@@ -13,6 +13,7 @@ import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { newStallKeys, newStreetKey } from "../core/slips.js";
 import { stallManifest, stallNetwork } from "./network.mjs";
+import { pack } from "./pack.mjs";
 import { stallPage } from "./page.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -42,6 +43,7 @@ export function finishSite(out, { manifest, network, name }) {
   writeFileSync(join(out, `${name}.hocon`), json(network));
   const built = spawnSync(process.execPath, [join(SKILL, "scripts/build_network.mjs"), `${name}.hocon`, "--manifest", "agent-manifest.json"], { cwd: out, encoding: "utf8" });
   if (built.status !== 0) throw new Error(`${name}: the network did not build.\n${built.stdout}${built.stderr}`);
+  pack(out);
   return built.stdout;
 }
 

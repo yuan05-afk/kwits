@@ -1,9 +1,6 @@
 // The page: turns what is on the table into one decision at a time.
-import { Assistant } from "./web/assistant.js";
 import { ask, askAction } from "./web/asking.js";
-import { chat } from "./web/chat.js";
 import { h } from "./web/dom.js";
-import { keyPanel } from "./web/key-panel.js";
 import { parsePesos, pesos } from "./core/money.js";
 import { seal, still } from "./web/engraving.js";
 import { Ring } from "./ring.js";
@@ -284,6 +281,7 @@ async function search(message) {
     progress("Waiting for the first answer.");
     const slow = setTimeout(() => progress("Still working. Some AI models need up to 90 seconds."), 15000);
     try {
+      await starting; // a quick visitor can press before the go-between is here
       const answer = await talk.send(message);
       if (table.found) return showResult();
       problem = answer ? "The AI answered without looking for a circle." : "The AI could not be reached, or it stopped before the end. The go-between's last message says why.";
@@ -480,7 +478,6 @@ function keyFile() {
   return h("div", {}, h("label", { for: "stall-key" }, "Open your shop key file"), file, h("p", { class: "small" }, "It stays in this page and is never sent anywhere."), said);
 }
 
-const assistant = new Assistant({ askContact, askAction, onEvent });
 let talk = { send: async () => null };
 
 $("sample-note").hidden = !street.sample;
@@ -491,29 +488,38 @@ table.addEventListener("change", ({ detail }) => {
   if (detail === "found") return showResult(); // the owner asked in the chat
   draw();
 });
-$("links").append(...street.stalls.map((stall) => h("li", {}, h("a", { href: `${stall.origin}/` }, seal(stall.id, stall.name[0]), h("strong", {}, stall.name), h("small", {}, stall.trade)))));
+for (const link of $("links").querySelectorAll("a")) link.querySelector(".stamp").append(seal(link.dataset.id, link.dataset.letter));
 // Leaving the page would lose a circle in progress, so then the other pages open in a new tab.
 document.addEventListener("click", (event) => { const link = event.target.closest?.("a[href]"); if (link && !link.download && !link.hash && ["asking", "deal"].includes(mode)) link.target = "_blank"; });
 draw();
 drawSlip();
-await takeNote();
-if (mode === "start") view.open(table.ready ? table.me : street.stalls[0].id);
 
-try {
-  await assistant.start();
-  talk = chat({
-    assistant, label: "Message to the go-between", placeholder: "Ask, or offer a swap", them: "Kwits",
-    greeting: "I look for debts that go in a circle. I never move money, and I cannot agree for you.",
-    suggestions: ["How does Kwits work?", "Can you move the money for us?"],
-  });
-  $("talk").append(talk.element);
-  $("key").append(keyPanel(assistant));
-  $("own-ai").open = assistant.needsKey;
-  $("ai-now").textContent = assistant.isSample ? "Sample run, no AI key" : assistant.modelName;
-  $("who-answers").textContent = assistant.isSample
-    ? "A sample script answers now, not an AI. It runs the same agents, rules and tools."
-    : `${assistant.modelName} answers, on your key.`;
-} catch (error) {
-  $("talk").append(h("p", { class: "problem" }, `The go-between could not start. ${error.message}`));
+/** The page is drawn. Now get the go-between. */
+async function start() {
+  try {
+    const { Assistant, chat, keyPanel } = await import("./web/talking.js");
+    const assistant = new Assistant({ askContact, askAction, onEvent });
+    window.__kwits = { table, assistant, ready: false };
+    await assistant.start();
+    talk = chat({
+      assistant, label: "Message to the go-between", placeholder: "Ask, or offer a swap", them: "Kwits",
+      greeting: "I look for debts that go in a circle. I never move money, and I cannot agree for you.",
+      suggestions: ["How does Kwits work?", "Can you move the money for us?"],
+    });
+    $("talk").replaceChildren(talk.element);
+    $("key").append(keyPanel(assistant));
+    $("own-ai").open = assistant.needsKey;
+    $("ai-now").textContent = assistant.isSample ? "Sample run, no AI key" : assistant.modelName;
+    $("who-answers").textContent = assistant.isSample
+      ? "A sample script answers now, not an AI. It runs the same agents, rules and tools."
+      : `${assistant.modelName} answers, on your key.`;
+    window.__kwits.ready = true;
+  } catch (error) {
+    $("ai-now").textContent = "Not connected";
+    $("talk").replaceChildren(h("p", { class: "problem" }, `The go-between could not start. ${error.message}`));
+  }
+  $("side").classList.add("ready");
 }
-window.__kwits = { table, assistant, ready: true };
+const starting = start();
+await takeNote();
+if (mode === "start") view.open(table.ready ? table.me : street.stalls[0].id, document.documentElement.dataset.came === "inside");

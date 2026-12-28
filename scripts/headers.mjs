@@ -13,6 +13,10 @@ export function headersFor(path, { partners = [] } = {}) {
     "Strict-Transport-Security": "max-age=31536000",
   };
   if (OPEN_FILES.includes(file) || file.endsWith(".network.json") || file.startsWith(".well-known/")) base["Access-Control-Allow-Origin"] = "*";
+  // The name of a packed file changes with its content, so a browser may keep it for good.
+  if (file.startsWith("assets/")) base["Cache-Control"] = "public, max-age=31536000, immutable";
+  if (file === "speculation.json") return { ...base, "Content-Type": "application/speculationrules+json" };
+  if (partners.length && (!file || /^[a-z-]+\.html$/.test(file))) base["Speculation-Rules"] = '"/speculation.json"'; // the next page is made ready while you point at its link
   if (file.startsWith("runtime/sandbox-worker.js")) return { ...base, "Content-Security-Policy": "default-src 'none'; script-src blob:; connect-src 'none'; worker-src 'none'" };
   const framed = file.startsWith("bridge/");
   const policy = [

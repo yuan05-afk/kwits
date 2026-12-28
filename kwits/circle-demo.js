@@ -6,28 +6,30 @@ import { h } from "./web/dom.js";
 import { band } from "./web/engraving.js";
 
 const FRIENDS = [{ id: "ana", name: "Ana" }, { id: "ben", name: "Ben" }, { id: "carla", name: "Carla" }];
-const START = [800, 500, 1200];
 const SIZE = 460;
 const HIGH = 392;
 const RADIUS = 164;
 
-export function circleDemo(amounts, picture) {
-  const legs = FRIENDS.map((from, index) => ({ from, to: FRIENDS[(index + 1) % 3], pesos: START[index], gone: 0 }));
-  const said = h("p", { class: "verdict", role: "status" });
-  const swap = h("input", { type: "checkbox", id: "bread", onchange: () => draw() });
-  const gap = h("label", { class: "gap", for: "bread" }, swap, h("span", {}, "Carla would take Ana's bread instead of cash"));
-  for (const leg of legs) {
-    leg.input = h("input", { type: "range", min: "0", max: "2000", step: "100", value: String(leg.pesos), id: `owes-${leg.from.id}`, oninput: () => { leg.pesos = Number(leg.input.value); draw(); } });
-    leg.shown = h("output", { for: `owes-${leg.from.id}` });
-    amounts.append(h("div", { class: "amount" }, h("label", { for: `owes-${leg.from.id}` }, `${leg.from.name} owes ${leg.to.name}`), leg.shown, leg.input));
-  }
-  amounts.append(gap);
+const $ = (id) => document.getElementById(id);
 
+export function circleDemo() {
+  const said = $("verdict");
+  const swap = $("bread");
+  const gap = swap.closest(".gap");
+  const legs = FRIENDS.map((from, index) => {
+    const input = $(`owes-${from.id}`);
+    const leg = { from, to: FRIENDS[(index + 1) % 3], input, shown: input.previousElementSibling, pesos: Number(input.value), gone: 0 };
+    input.addEventListener("input", () => { leg.pesos = Number(input.value); draw(); });
+    return leg;
+  });
+  swap.addEventListener("change", () => draw());
+
+  const canvas = $("friends");
   const sharp = Math.min(devicePixelRatio || 1, 2);
-  const canvas = h("canvas", { width: SIZE * sharp, height: HIGH * sharp, role: "img", "aria-label": "Three friends in a circle. One line is 100 pesos of debt. Green lines can go." });
+  canvas.width = SIZE * sharp;
+  canvas.height = HIGH * sharp;
   const pen = canvas.getContext("2d");
   pen.scale(sharp, sharp);
-  picture.append(h("figure", {}, canvas, h("figcaption", { class: "small key" }, h("span", { class: "goes" }, "can go"), h("span", { class: "stays" }, "stays"), h("span", {}, "One line is ₱100"))), said);
 
   /** The first friend is at the top, and the debts go around with the clock. */
   const point = (place, far = RADIUS) => {

@@ -1,7 +1,23 @@
 /* Shared by every page: ink on paper, one typeface, one scale.
    Green has one meaning only: someone agreed, or a debt is gone. */
 @font-face { font-family: "Hanken"; src: url("fonts/hanken-grotesk.woff2") format("woff2"); font-weight: 400 700; font-display: swap; }
+
+/* From page to page. The bar stays where it is. The old page leaves completely before the new one
+   glides in from the side it is on, so their words never cross. */
 @view-transition { navigation: auto; }
+::view-transition-old(root) { animation: page-out .12s ease-in both; }
+::view-transition-new(root) { animation: page-in .4s .12s var(--ease) both; }
+::view-transition-old(bar), ::view-transition-new(bar) { animation-duration: .2s; }
+@keyframes page-out { to { opacity: 0; translate: var(--away, 0) 0; } }
+@keyframes page-in { from { opacity: 0; translate: var(--near, 0) .5rem; } }
+html:active-view-transition-type(forward) { --near: 1.75rem; --away: -1.25rem; }
+html:active-view-transition-type(back) { --near: -1.75rem; --away: 1.25rem; }
+/* A page that opens by itself, or again: its words rise in one after the other. */
+@keyframes rise { from { opacity: 0; translate: 0 .875rem; } }
+html:not([data-came]) :is(.rise, .rise-all > *) { animation: rise .7s var(--ease) both; }
+html:not([data-came]) :is(.rise-all > :nth-child(2), .rise-2) { animation-delay: 70ms; }
+html:not([data-came]) :is(.rise-all > :nth-child(3), .rise-3) { animation-delay: 140ms; }
+html:not([data-came]) :is(.rise-all > :nth-child(n + 4), .rise-4) { animation-delay: 210ms; }
 
 :root {
   color-scheme: light;
@@ -106,6 +122,15 @@ footer nav a { display: inline-flex; align-items: center; min-height: 2.75rem; }
 .seal { display: block; }
 .seal path { fill: none; stroke: currentColor; stroke-width: .42; opacity: .7; }
 .seal text { font-size: 21px; font-weight: 560; fill: currentColor; letter-spacing: -.02em; }
+
+/* the conversation arrives a moment after the page: its place is kept, so nothing jumps */
+.arrives > * { animation: fade .5s; }
+#talk { min-height: 199px; } #counter { min-height: 124px; } #key { min-height: 304px; }
+@media (max-width: 1279px) { #counter { min-height: 176px; } #key { min-height: 364px; } #who-answers { min-height: 45px; } }
+@media (max-width: 1000px) { #talk { min-height: 251px; } #key { min-height: 388px; } }
+@media (max-width: 860px) { #talk { min-height: 172px; } #counter { min-height: 124px; } #key { min-height: 281px; } #who-answers { min-height: 0; } }
+@media (max-width: 640px) { #talk { min-height: 199px; } #counter { min-height: 176px; } #key { min-height: 364px; } }
+@media (max-width: 480px) { #talk { min-height: 277px; } #key { min-height: 448px; } #who-answers { min-height: 45px; } }
 
 /* the conversation */
 .chat { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }

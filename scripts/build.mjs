@@ -45,7 +45,15 @@ for (const file of readdirSync(join(ROOT, "kwits"))) {
 }
 cpSync(join(ROOT, "kwits/bridge-actions.js"), join(out, "bridge/bridge-actions.js"));
 const open = { id: street.id, name: street.name, sample: street.sample, stalls };
-writeFileSync(join(out, "street.json"), JSON.stringify({ ...open, streetKey: keys.streetKey, sampleKeys: keys.stalls }, null, 2));
+const whole = { ...open, streetKey: keys.streetKey, sampleKeys: keys.stalls };
+writeFileSync(join(out, "street.json"), JSON.stringify(whole, null, 2));
+// The street and its shops are part of the page, so nothing has to be fetched before it is drawn.
+const safe = (text) => String(text).replace(/[&<>"]/g, (sign) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[sign]);
+const home = readFileSync(join(out, "index.html"), "utf8")
+  .replace("<!--street-->", () => `<script type="application/json" id="street-data">${JSON.stringify(whole).replaceAll("<", "\\u003c")}</script>`)
+  .replace("<!--shops-->", () => stalls.map((stall) => `<li><a href="${safe(stall.origin)}/" data-id="${safe(stall.id)}" data-letter="${safe(stall.name[0])}"><span class="stamp"></span><strong>${safe(stall.name)}</strong><small>${safe(stall.trade)}</small></a></li>`).join(""));
+writeFileSync(join(out, "index.html"), home);
+writeFileSync(join(out, "speculation.json"), JSON.stringify({ prerender: [{ where: { and: [{ href_matches: "/*" }, { not: { selector_matches: "[target=_blank], [download]" } }] }, eagerness: "moderate" }] }));
 finishSite(out, { manifest: kwitsManifest(open, origins, { sampleRouter }), network: kwitsNetwork(open, origins), name: NETWORK });
 if (place === "live") {
   for (const id of street.stalls) writeHosting(join(DIST, id));
